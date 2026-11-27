@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Fila · Proj. Dev. Software{% endblock %}
+{% block title %}Fila{% if atendimento %} · {{ atendimento.disciplina }}{% endif %}{% endblock %}
 
 {% block topbar_extra %}
   <a class="iconlink" href="#" title="Notificações">
@@ -10,56 +10,97 @@
 
 {% block content %}
 <main class="container" style="max-width:640px">
-  <a class="back" href="{% url 'grade_aluno' %}">&larr; Voltar para Minha Grade</a>
-  <div class="eyebrow">INFO-3M</div>
-  <h1>Proj. Dev. Software</h1>
 
-  <section class="card posicao" style="margin:20px 0">
-    <div class="muted small">Sua posição na fila</div>
-    <div class="posicao__num">3º de 7 alunos</div>
-  </section>
+  {% if meu_item %}
+    {# ESTADO 1: o aluno já está na fila (aguardando ou chamado).
+       Não há link de voltar: ele ou sai da fila (botão abaixo) ou espera a sua vez. #}
+    <div class="eyebrow">{{ atendimento.turma }}</div>
+    <h1>{{ atendimento.disciplina }}</h1>
 
-  {# Lista fixa de exemplo. Depois pode virar um laço for com os alunos que a view enviar #}
-  <section class="card">
-    <ul class="queue">
-      <li class="is-atual">
-        <span class="queue__pos">1</span>
-        <div class="queue__body"><div class="queue__nome">Beatriz Souza</div></div>
-        <span class="badge badge--ativo">Sendo atendido</span>
-      </li>
-      <li>
-        <span class="queue__pos">2</span>
-        <div class="queue__body"><div class="queue__nome">Lucas Ferreira <span class="tag">Enviada antecipadamente</span></div></div>
-      </li>
-      <li class="is-eu">
-        <span class="queue__pos">3</span>
-        <div class="queue__body"><div class="queue__nome">{{ user.first_name }}</div></div>
-      </li>
-      <li>
-        <span class="queue__pos">4</span>
-        <div class="queue__body"><div class="queue__nome">Marina Dias</div></div>
-      </li>
-      <li>
-        <span class="queue__pos">5</span>
-        <div class="queue__body"><div class="queue__nome">Pedro Lima</div></div>
-      </li>
-      <li>
-        <span class="queue__pos">6</span>
-        <div class="queue__body"><div class="queue__nome">Julia Rocha</div></div>
-      </li>
-      <li>
-        <span class="queue__pos">7</span>
-        <div class="queue__body"><div class="queue__nome">Rafael Nunes</div></div>
-      </li>
-    </ul>
-  </section>
+    {# Posição e lista fixas de exemplo. Depois podem virar dados reais enviados pela view #}
+    <section class="card posicao" style="margin:20px 0">
+      <div class="muted small">Sua posição na fila</div>
+      <div class="posicao__num">3º de 7 alunos</div>
+    </section>
 
-  <button class="btn btn--danger btn--block" type="button" style="margin-top:20px" data-abrir-modal="modal-sair">Sair da fila</button> 
+    <section class="card">
+      <ul class="queue">
+        <li class="is-atual">
+          <span class="queue__pos">1</span>
+          <div class="queue__body"><div class="queue__nome">Beatriz Souza</div></div>
+          <span class="badge badge--ativo">Sendo atendido</span>
+        </li>
+        <li>
+          <span class="queue__pos">2</span>
+          <div class="queue__body"><div class="queue__nome">Lucas Ferreira <span class="tag">Enviada antecipadamente</span></div></div>
+        </li>
+        <li class="is-eu">
+          <span class="queue__pos">3</span>
+          <div class="queue__body"><div class="queue__nome">{{ user.first_name }}</div></div>
+        </li>
+        <li>
+          <span class="queue__pos">4</span>
+          <div class="queue__body"><div class="queue__nome">Marina Dias</div></div>
+        </li>
+        <li>
+          <span class="queue__pos">5</span>
+          <div class="queue__body"><div class="queue__nome">Pedro Lima</div></div>
+        </li>
+        <li>
+          <span class="queue__pos">6</span>
+          <div class="queue__body"><div class="queue__nome">Julia Rocha</div></div>
+        </li>
+        <li>
+          <span class="queue__pos">7</span>
+          <div class="queue__body"><div class="queue__nome">Rafael Nunes</div></div>
+        </li>
+      </ul>
+    </section>
+
+    {% if meu_item.status == "aguardando" %}
+      {# só quem está aguardando pode sair; depois de chamado o botão deixa de existir #}
+      <button class="btn btn--danger btn--block" type="button" style="margin-top:20px" data-abrir-modal="modal-sair">Sair da fila</button>
+    {% else %}
+      <p class="muted" style="margin-top:20px; text-align:center">Você foi chamado.</p>
+    {% endif %}
+
+  {% elif atendimento %}
+    {# ESTADO 2: há atendimento ativo para a turma e o aluno ainda não entrou na fila #}
+    <a class="back" href="{% url 'grade_aluno' %}">&larr; Voltar para Minha Grade</a>
+    <div class="eyebrow">{{ atendimento.turma }}</div>
+    <h1>{{ atendimento.disciplina }}</h1>
+
+    <section class="card" style="margin:20px 0">
+      {# method="post" + csrf_token: obrigatórios em formulário que grava dados #}
+      <form method="post" action="{% url 'fila_aluno' %}">
+        {% csrf_token %}
+
+        {% for erro in form.non_field_errors %}
+          <div class="small" style="color:var(--danger, #b91c1c); margin-bottom:10px">{{ erro }}</div>
+        {% endfor %}
+
+        <label for="{{ form.duvida.id_for_label }}">{{ form.duvida.label }}</label>
+        {{ form.duvida }}
+        {% for erro in form.duvida.errors %}
+          <div class="small" style="color:var(--danger, #b91c1c); margin-top:6px">{{ erro }}</div>
+        {% endfor %}
+
+        <button class="btn btn--primary btn--block" type="submit" style="margin-top:16px">Entrar na fila</button>
+      </form>
+    </section>
+
+  {% else %}
+    {# ESTADO 3: não há atendimento ativo hoje para a turma do aluno #}
+    <a class="back" href="{% url 'grade_aluno' %}">&larr; Voltar para Minha Grade</a>
+    <h1>Fila</h1>
+    <p class="muted">Não há atendimento ativo para a sua turma agora.</p>
+  {% endif %}
 </main>
 
-<!-- Confirmação de saída: o POST vai para a própria página -->
+{% if meu_item and meu_item.status == "aguardando" %}
+<!-- Confirmação de saída: o POST vai para a view sair_fila (e não para esta página) -->
 <div class="modal" id="modal-sair" role="dialog" aria-modal="true">
-  <form class="modal__box" method="post" style="max-width:400px">
+  <form class="modal__box" method="post" action="{% url 'sair_fila' %}" style="max-width:400px">
     {% csrf_token %}
     <div class="modal__head">
       <h2>Sair da fila?</h2>
@@ -72,4 +113,5 @@
     </div>
   </form>
 </div>
+{% endif %}
 {% endblock %}

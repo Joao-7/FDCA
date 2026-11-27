@@ -1,6 +1,6 @@
 {% extends "base.html" %}
-{%load static%}
-{% block title %}Painel · Proj. Dev. Software INFO-3M{% endblock %}
+{% load static %}
+{% block title %}Painel · {{ atendimento.disciplina }} {{ atendimento.turma }}{% endblock %}
 
 {% block content %}
 <main class="container" style="max-width:760px">
@@ -8,53 +8,46 @@
 
   <div class="panel-head">
     <div>
-      <div class="eyebrow">INFO-3M</div>
-      <h1>Proj. Dev. Software</h1>
-      <span class="status status--ativo">Atendimento ativo</span>
+      <div class="eyebrow">{{ atendimento.turma }}</div>
+      <h1>{{ atendimento.disciplina }}</h1>
+      <span class="status status--{{ atendimento.status }}">{% if atendimento.status == "ativo" %}Atendimento ativo{% else %}Atendimento pausado{% endif %}</span>
+      <div class="small muted" style="margin-top:6px">{{ atendimento.data|date:"d/m/Y" }} · {{ atendimento.inicio|time:"H:i" }} às {{ atendimento.fim|time:"H:i" }}</div>
     </div>
     <div style="text-align:right">
-      <div class="counter">4/10</div>
+      <div class="counter">{{ n_fila }}/{{ atendimento.vagas }}</div>
       <div class="small muted">alunos na fila</div>
     </div>
   </div>
+
+  {% if erro %}
+  <div class="notice" role="alert" style="margin:16px 0">{{ erro }}</div>
+  {% endif %}
 
   <!-- Todos os botões enviam POST para esta página. O botão clicado manda seu "value" no campo "acao" -->
   <form method="post">
     {% csrf_token %}
     <section class="card">
       <ul class="queue">
-        <li>
-          <input type="checkbox" name="selecionados" value="1" class="sel" aria-label="Selecionar Beatriz Souza">
-          <span class="queue__pos">1</span>
+        {% for item in itens %}
+        <li{% if item.status == "chamado" %} class="is-atual"{% endif %}>
+          <input type="checkbox" name="selecionados" value="{{ item.id }}" class="sel" aria-label="Selecionar {{ item.aluno.get_full_name|default:item.aluno.username }}">
+          <span class="queue__pos">{{ forloop.counter }}</span>
           <div class="queue__body">
-            <div class="queue__nome">Beatriz Souza <span class="tag">Enviada antecipadamente</span></div>
-            <div class="queue__duvida">Como aplicar o padrão MVC na camada de serviço?</div>
+            <div class="queue__nome">{{ item.aluno.get_full_name|default:item.aluno.username }}
+              <span class="small muted">{{ item.aluno.perfil_fdca.matricula }}</span>
+              {% if item.antecipada %}<span class="tag">Enviada antecipadamente</span>{% endif %}
+            </div>
+            <div class="queue__duvida">{{ item.duvida|default:"(sem dúvida escrita)"|linebreaksbr }}</div>
+          </div>
+          {% if item.status == "chamado" %}<span class="badge badge--ativo">Chamado</span>{% endif %}
+        </li>
+        {% empty %}
+        <li>
+          <div class="queue__body">
+            <div class="queue__duvida">Nenhum aluno na fila ainda.</div>
           </div>
         </li>
-        <li>
-          <input type="checkbox" name="selecionados" value="2" class="sel" aria-label="Selecionar Lucas Ferreira">
-          <span class="queue__pos">2</span>
-          <div class="queue__body">
-            <div class="queue__nome">Lucas Ferreira <span class="tag">Enviada antecipadamente</span></div>
-            <div class="queue__duvida">Dúvida sobre injeção de dependência.</div>
-          </div>
-        </li>
-        <li>
-          <input type="checkbox" name="selecionados" value="3" class="sel" aria-label="Selecionar João Lucas">
-          <span class="queue__pos">3</span>
-          <div class="queue__body">
-            <div class="queue__nome">João Lucas</div>
-            <div class="queue__duvida">Não entendi o diagrama de classes.</div>
-          </div>
-        </li>
-        <li>
-          <input type="checkbox" name="selecionados" value="4" class="sel" aria-label="Selecionar Marina Dias">
-          <span class="queue__pos">4</span>
-          <div class="queue__body">
-            <div class="queue__nome">Marina Dias</div>
-            <div class="queue__duvida">Como organizar os repositórios?</div>
-          </div>
-        </li>
+        {% endfor %}
       </ul>
     </section>
 
@@ -62,7 +55,11 @@
       <button class="btn btn--primary" type="submit" name="acao" value="chamar" id="btn-chamar" disabled>Chamar
         selecionados</button>
       <button class="btn" type="submit" name="acao" value="ausente" id="btn-ausente" disabled>Marcar ausente</button>
+      {% if atendimento.status == "ativo" %}
       <button class="btn" type="submit" name="acao" value="pausar">Pausar atendimento</button>
+      {% else %}
+      <button class="btn" type="submit" name="acao" value="retomar">Retomar atendimento</button>
+      {% endif %}
       <button class="btn btn--danger" type="button" data-abrir-modal="modal-encerrar">Encerrar atendimento</button>
     </div>
   </form>
@@ -76,7 +73,7 @@
     <div class="modal__head">
       <div>
         <h2>Encerrar atendimento</h2>
-        <div class="small muted">Proj. Dev. Software · INFO-3M</div>
+        <div class="small muted">{{ atendimento.disciplina }} · {{ atendimento.turma }}</div>
       </div>
       <button type="button" class="modal__close" data-close-modal aria-label="Fechar">&times;</button>
     </div>
@@ -84,48 +81,29 @@
     <label>Lista de presença</label>
     <div class="card" style="margin-bottom:16px">
       <ul class="queue">
+        {% for item in chamados %}
         <li>
           <div class="queue__body">
-            <div class="queue__nome">Beatriz Souza</div>
+            <div class="queue__nome">{{ item.aluno.get_full_name|default:item.aluno.username }}</div>
           </div>
           <div class="presenca">
-            <label><input type="radio" name="presenca_1" value="presente" checked> Presente</label>
-            <label><input type="radio" name="presenca_1" value="ausente"> Ausente</label>
+            <label><input type="radio" name="presenca_{{ item.id }}" value="presente" checked> Presente</label>
+            <label><input type="radio" name="presenca_{{ item.id }}" value="ausente"> Ausente</label>
           </div>
         </li>
+        {% empty %}
         <li>
           <div class="queue__body">
-            <div class="queue__nome">Lucas Ferreira</div>
-          </div>
-          <div class="presenca">
-            <label><input type="radio" name="presenca_2" value="presente" checked> Presente</label>
-            <label><input type="radio" name="presenca_2" value="ausente"> Ausente</label>
+            <div class="queue__duvida">Nenhum aluno foi chamado neste atendimento.</div>
           </div>
         </li>
-        <li>
-          <div class="queue__body">
-            <div class="queue__nome">João Lucas</div>
-          </div>
-          <div class="presenca">
-            <label><input type="radio" name="presenca_3" value="presente"> Presente</label>
-            <label><input type="radio" name="presenca_3" value="ausente" checked> Ausente</label>
-          </div>
-        </li>
-        <li>
-          <div class="queue__body">
-            <div class="queue__nome">Marina Dias</div>
-          </div>
-          <div class="presenca">
-            <label><input type="radio" name="presenca_4" value="presente"> Presente</label>
-            <label><input type="radio" name="presenca_4" value="ausente" checked> Ausente</label>
-          </div>
-        </li>
+        {% endfor %}
       </ul>
     </div>
 
     <div class="field">
       <label for="resumo">Resumo das dúvidas</label>
-      <textarea id="resumo" name="resumo" placeholder="Ex: Muitas dúvidas sobre o padrão MVC."></textarea>
+      <textarea id="resumo" name="resumo" required placeholder="Ex: Muitas dúvidas sobre o padrão MVC."></textarea>
     </div>
     <div class="field">
       <label for="comentario">Comentário <span class="muted">(opcional)</span></label>
@@ -141,5 +119,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{% static 'js/fila/painel_professor.js' %}"></script> 
+<script src="{% static 'js/fila/painel_professor.js' %}"></script>
 {% endblock %}

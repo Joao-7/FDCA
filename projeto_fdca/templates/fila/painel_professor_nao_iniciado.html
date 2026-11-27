@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Painel · Proj. Dev. Software INFO-1M{% endblock %}
+{% block title %}Painel · {{ atendimento.disciplina }} {{ atendimento.turma }}{% endblock %}
 
 {% block content %}
 <main class="container" style="max-width:760px">
@@ -7,52 +7,49 @@
 
   <div class="panel-head">
     <div>
-      <div class="eyebrow">INFO-1M</div>
-      <h1>Proj. Dev. Software</h1>
+      <div class="eyebrow">{{ atendimento.turma }}</div>
+      <h1>{{ atendimento.disciplina }}</h1>
       <span class="status">Atendimento não iniciado</span>
+      <div class="small muted" style="margin-top:6px">{{ atendimento.data|date:"d/m/Y" }} · {{ atendimento.inicio|time:"H:i" }} às {{ atendimento.fim|time:"H:i" }}</div>
     </div>
     <div style="text-align:right">
-      <div class="counter">4/10</div>
+      <div class="counter">{{ n_fila }}/{{ atendimento.vagas }}</div>
       <div class="small muted">dúvidas recebidas</div>
     </div>
   </div>
 
+  {% if erro %}
+  <div class="notice" role="alert" style="margin:16px 0">{{ erro }}</div>
+  {% endif %}
+
   <section class="card">
     <ul class="queue">
+      {% for item in itens %}
       <li>
-        <span class="queue__pos">1</span>
+        <span class="queue__pos">{{ forloop.counter }}</span>
         <div class="queue__body">
-          <div class="queue__nome">Ana Beatriz <span class="tag">Enviada antecipadamente</span></div>
-          <div class="queue__duvida">Como declarar uma classe em Java?</div>
+          <div class="queue__nome">{{ item.aluno.get_full_name|default:item.aluno.username }}
+            <span class="small muted">{{ item.aluno.perfil_fdca.matricula }}</span>
+            {% if item.antecipada %}<span class="tag">Enviada antecipadamente</span>{% endif %}
+          </div>
+          <div class="queue__duvida">{{ item.duvida|default:"(sem dúvida escrita)"|linebreaksbr }}</div>
         </div>
       </li>
+      {% empty %}
       <li>
-        <span class="queue__pos">2</span>
         <div class="queue__body">
-          <div class="queue__nome">Carlos Eduardo <span class="tag">Enviada antecipadamente</span></div>
-          <div class="queue__duvida">Diferença entre classe e objeto.</div>
+          <div class="queue__duvida">Nenhuma dúvida recebida ainda.</div>
         </div>
       </li>
-      <li>
-        <span class="queue__pos">3</span>
-        <div class="queue__body">
-          <div class="queue__nome">Fernanda Alves <span class="tag">Enviada antecipadamente</span></div>
-          <div class="queue__duvida">Erro ao compilar o projeto no IDE.</div>
-        </div>
-      </li>
-      <li>
-        <span class="queue__pos">4</span>
-        <div class="queue__body">
-          <div class="queue__nome">Gabriel Costa <span class="tag">Enviada antecipadamente</span></div>
-          <div class="queue__duvida">Como funciona o construtor?</div>
-        </div>
-      </li>
+      {% endfor %}
     </ul>
   </section>
 
   <form method="post" class="actions">
     {% csrf_token %}
     <button class="btn btn--primary" type="submit" name="acao" value="iniciar">Iniciar atendimento</button>
+    <button class="btn btn--danger" type="submit" name="acao" value="cancelar"
+      onclick="return confirm('Cancelar este atendimento? As dúvidas já enviadas não serão atendidas.')">Cancelar atendimento</button>
   </form>
 </main>
 {% endblock %}

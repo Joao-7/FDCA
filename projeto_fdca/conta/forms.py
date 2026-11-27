@@ -4,7 +4,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.db import transaction
 
-from .models import Perfil
+from .models import Perfil, Turma
 
 # modelo de usuário configurado no projeto (o mesmo do AUTH_USER_MODEL usado em models.py)
 User = get_user_model()
@@ -73,6 +73,13 @@ class CadastroForm(forms.Form):
         choices=Perfil.TIPO_CHOICES,  # mesma lista do model: se mudar lá, muda aqui
         widget=forms.Select(attrs={"class": "form-select"}),
     )
+    turma = forms.ModelChoiceField(
+        label="Turma",
+        queryset=Turma.objects.all(),  # as turmas cadastradas pelo professor
+        required=False,  # só é obrigatória para aluno (a regra está no clean)
+        empty_label="Selecione sua turma",
+        widget=forms.Select(attrs={"class": "form-select"}),
+    )
     senha = forms.CharField(
         label="Senha",
         widget=forms.PasswordInput(attrs={
@@ -131,6 +138,20 @@ class CadastroForm(forms.Form):
         if senha and confirmar and senha != confirmar:
             self.add_error("confirmar_senha", "As senhas não coincidem.")
 
+        # aluno precisa escolher a turma (professor não)
+        if (
+            dados.get("tipo") == Perfil.TIPO_ALUNO
+            and not dados.get("turma")
+            and "turma" not in self.errors
+        ):
+            if Turma.objects.exists():
+                self.add_error("turma", "Selecione a sua turma.")
+            else:
+                self.add_error(
+                    "turma",
+                    "Ainda não há turmas cadastradas. Peça ao professor para cadastrar a sua turma.",
+                )
+
         return dados
 
     # --- gravação no banco ---
@@ -138,6 +159,8 @@ class CadastroForm(forms.Form):
     def save(self):
         """Cria o User e o Perfil juntos. Chamar só depois de is_valid()."""
         dados = self.cleaned_data
+        # a turma só vale para aluno; professor fica sem turma
+        turma = dados.get("turma") if dados["tipo"] == Perfil.TIPO_ALUNO else None
         with transaction.atomic():
             usuario = User.objects.create_user(
                 username=dados["matricula"],
@@ -149,5 +172,6 @@ class CadastroForm(forms.Form):
                 usuario=usuario,
                 matricula=dados["matricula"],
                 tipo=dados["tipo"],
+                turma=turma,
             )
         return usuario
