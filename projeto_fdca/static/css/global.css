@@ -1035,3 +1035,40 @@ body {
     font-size: 13px;
   }
 }
+/* Garantir estilo nos campos do formulário de cadastro/login */
+.login__card input,
+.login__card select,
+.login__card textarea,
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: #f9fafb;
+  font: inherit;
+  color: var(--text);
+  box-sizing: border-box;
+}
+
+.login__card input:focus,
+.login__card select:focus,
+.login__card textarea:focus,
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
+  outline: 2px solid var(--blue-line);
+  background: #fff;
+  border-color: var(--blue);
+}
+
+.login__card .alert,
+.field .alert {
+  background: var(--red-soft);
+  color: #991b1b;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  margin-bottom: 16px;
+  font-size: 13px;
+}
