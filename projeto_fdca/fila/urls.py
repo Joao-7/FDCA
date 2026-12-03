@@ -14,5 +14,5 @@ urlpatterns = [
     path("professor/atendimento/novo/", views.atendimento_novo, name="atendimento_novo"),
     path("painel/<int:atendimento_id>/", views.painel_professor, name="painel_professor"),
     path("historico/", views.historico, name="historico"),
-    path("historico/detalhe/", views.historico_detalhe, name="historico_detalhe"),
+    path("historico/<int:atendimento_id>/", views.historico_detalhe, name="historico_detalhe"),
 ]

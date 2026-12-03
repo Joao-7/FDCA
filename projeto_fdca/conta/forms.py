@@ -45,7 +45,7 @@ class CadastroForm(forms.Form):
         label="Nome",
         max_length=150,
         widget=forms.TextInput(attrs={
-            "class": "form-control",
+            "class": "input",
             "placeholder": "Digite seu nome completo",
             "autocomplete": "name",
             "autofocus": True,
@@ -54,7 +54,7 @@ class CadastroForm(forms.Form):
     email = forms.EmailField(  # EmailField valida o formato do e-mail
         label="E-mail",
         widget=forms.EmailInput(attrs={
-            "class": "form-control",
+            "class": "input",
             "placeholder": "Digite seu e-mail",
             "autocomplete": "email",
         }),
@@ -63,7 +63,7 @@ class CadastroForm(forms.Form):
         label="Matrícula",
         max_length=30,
         widget=forms.TextInput(attrs={
-            "class": "form-control",
+            "class": "input",
             "placeholder": "Digite sua matrícula",
             "autocomplete": "username",
         }),
@@ -71,19 +71,19 @@ class CadastroForm(forms.Form):
     tipo = forms.ChoiceField(
         label="Tipo de conta",
         choices=Perfil.TIPO_CHOICES,  # mesma lista do model: se mudar lá, muda aqui
-        widget=forms.Select(attrs={"class": "form-select"}),
+        widget=forms.Select(attrs={"class": "input"}),
     )
     turma = forms.ModelChoiceField(
         label="Turma",
         queryset=Turma.objects.all(),  # as turmas cadastradas pelo professor
         required=False,  # só é obrigatória para aluno (a regra está no clean)
         empty_label="Selecione sua turma",
-        widget=forms.Select(attrs={"class": "form-select"}),
+        widget=forms.Select(attrs={"class": "input"}),
     )
     senha = forms.CharField(
         label="Senha",
         widget=forms.PasswordInput(attrs={
-            "class": "form-control",
+            "class": "input",
             "placeholder": "Crie uma senha",
             "autocomplete": "new-password",
         }),
@@ -91,7 +91,7 @@ class CadastroForm(forms.Form):
     confirmar_senha = forms.CharField(
         label="Confirmar senha",
         widget=forms.PasswordInput(attrs={
-            "class": "form-control",
+            "class": "input",
             "placeholder": "Digite a senha novamente",
             "autocomplete": "new-password",
         }),

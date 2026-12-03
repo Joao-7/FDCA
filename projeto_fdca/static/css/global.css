@@ -257,7 +257,7 @@ textarea {
 
 /* Login */
 .login {
-  min-height: 100vh;
+  flex: 1;
   display: grid;
   place-items: center;
   padding: 24px;
@@ -892,11 +892,6 @@ textarea {
 }
 
 /*Footer*/
-body {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-}
 
 .page-content {
   flex: 1;
@@ -1071,4 +1066,91 @@ body {
   border-radius: var(--radius-sm);
   margin-bottom: 16px;
   font-size: 13px;
+}
+
+
+/* ===== Páginas dinâmicas ===== */
+
+/* erro embaixo de um campo de formulário */
+.field-error {
+  color: var(--red);
+  font-size: 12px;
+  margin-top: 6px;
+}
+
+/* status da fila e do atendimento */
+.badge--chamado,
+.badge--atendido {
+  background: var(--green-soft);
+  color: var(--green);
+  border: 1px solid #bbf7d0;
+}
+
+.badge--encerrado,
+.badge--cancelado,
+.badge--desistiu {
+  background: #f3f4f6;
+  color: var(--faint);
+}
+
+.status--agendado {
+  color: var(--muted);
+}
+
+.status--encerrado,
+.status--cancelado {
+  color: var(--faint);
+}
+
+/* célula da grade que não é clicável (atendimento encerrado ou aluno já em outra fila) */
+div.cell {
+  cursor: default;
+}
+
+div.cell:hover {
+  box-shadow: none;
+}
+
+.cell--encerrado,
+.cell--cancelado {
+  background: #f9fafb;
+}
+
+.cell--encerrado .cell__nome,
+.cell--cancelado .cell__nome {
+  color: var(--muted);
+}
+
+/* aviso rápido de erro */
+.toast--erro {
+  background: var(--red);
+}
+
+/* indicador de "esta área se atualiza sozinha" */
+.live {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--faint);
+}
+
+.live::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #22c55e;
+  animation: live-pulse 2s ease-in-out infinite;
+}
+
+@keyframes live-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .35; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live::before {
+    animation: none;
+  }
 }

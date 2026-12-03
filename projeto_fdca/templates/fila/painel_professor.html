@@ -6,6 +6,8 @@
 <main class="container" style="max-width:760px">
   <a class="back" href="{% url 'grade_professor' %}">&larr; Voltar para Minha Grade</a>
 
+  {# esta área se atualiza sozinha a cada 10 segundos (veja fdca.js): fila, contador e botões #}
+  <div id="painel-regiao" data-atualizar="10">
   <div class="panel-head">
     <div>
       <div class="eyebrow">{{ atendimento.turma }}</div>
@@ -16,11 +18,12 @@
     <div style="text-align:right">
       <div class="counter">{{ n_fila }}/{{ atendimento.vagas }}</div>
       <div class="small muted">alunos na fila</div>
+      <div style="margin-top:6px"><span class="live">Atualiza sozinho</span></div>
     </div>
   </div>
 
   {% if erro %}
-  <div class="notice" role="alert" style="margin:16px 0">{{ erro }}</div>
+  <div class="alert" role="alert" style="margin:16px 0">{{ erro }}</div>
   {% endif %}
 
   <!-- Todos os botões enviam POST para esta página. O botão clicado manda seu "value" no campo "acao" -->
@@ -63,6 +66,7 @@
       <button class="btn btn--danger" type="button" data-abrir-modal="modal-encerrar">Encerrar atendimento</button>
     </div>
   </form>
+  </div>
 </main>
 
 <!-- Resumo ao encerrar: lista de presença, resumo das dúvidas e comentário -->

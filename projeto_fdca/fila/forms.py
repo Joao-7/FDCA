@@ -21,6 +21,12 @@ class EntrarFilaForm(forms.ModelForm):
             'duvida': 'Qual é a sua dúvida?',
         }
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # o model aceita dúvida vazia (blank=True), mas para entrar na fila ela é obrigatória
+        self.fields['duvida'].required = True
+        self.fields['duvida'].error_messages['required'] = "Descreva a sua dúvida para entrar na fila."
+
     def clean_duvida(self):
         duvida = self.cleaned_data.get('duvida', '').strip()
         if len(duvida) > 500:

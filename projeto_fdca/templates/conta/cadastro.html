@@ -28,7 +28,7 @@
         <label for="{{ form.nome.id_for_label }}">{{ form.nome.label }}</label>
         {{ form.nome }}
         {% for erro in form.nome.errors %}
-          <div class="text-danger small" style="color:#dc2626; font-size:12px; margin-top:4px;">{{ erro }}</div>
+          <div class="field-error">{{ erro }}</div>
         {% endfor %}
       </div>
 
@@ -36,7 +36,7 @@
         <label for="{{ form.email.id_for_label }}">{{ form.email.label }}</label>
         {{ form.email }}
         {% for erro in form.email.errors %}
-          <div style="color:#dc2626; font-size:12px; margin-top:4px;">{{ erro }}</div>
+          <div class="field-error">{{ erro }}</div>
         {% endfor %}
       </div>
 
@@ -44,7 +44,7 @@
         <label for="{{ form.matricula.id_for_label }}">{{ form.matricula.label }}</label>
         {{ form.matricula }}
         {% for erro in form.matricula.errors %}
-          <div style="color:#dc2626; font-size:12px; margin-top:4px;">{{ erro }}</div>
+          <div class="field-error">{{ erro }}</div>
         {% endfor %}
       </div>
 
@@ -52,6 +52,23 @@
         <label for="{{ form.tipo.id_for_label }}">{{ form.tipo.label }}</label>
         {{ form.tipo }}
         {% for erro in form.tipo.errors %}
+          <div class="field-error">{{ erro }}</div>
+        {% endfor %}
+      </div>
+
+      {# a turma só faz sentido para aluno: o script no final da página esconde este bloco para professor #}
+      <div class="field" id="bloco-turma">
+        <label for="{{ form.turma.id_for_label }}">{{ form.turma.label }}</label>
+        {{ form.turma }}
+        {% for erro in form.turma.errors %}
+          <div class="field-error">{{ erro }}</div>
+        {% endfor %}
+      </div>
+
+      <div class="field">
+        <label for="{{ form.turma.id_for_label }}">{{ form.turma.label }}</label>
+        {{ form.turma }}
+        {% for erro in form.turma.errors %}
           <div style="color:#dc2626; font-size:12px; margin-top:4px;">{{ erro }}</div>
         {% endfor %}
       </div>
@@ -60,7 +77,7 @@
         <label for="{{ form.senha.id_for_label }}">{{ form.senha.label }}</label>
         {{ form.senha }}
         {% for erro in form.senha.errors %}
-          <div style="color:#dc2626; font-size:12px; margin-top:4px;">{{ erro }}</div>
+          <div class="field-error">{{ erro }}</div>
         {% endfor %}
       </div>
 
@@ -68,7 +85,7 @@
         <label for="{{ form.confirmar_senha.id_for_label }}">{{ form.confirmar_senha.label }}</label>
         {{ form.confirmar_senha }}
         {% for erro in form.confirmar_senha.errors %}
-          <div style="color:#dc2626; font-size:12px; margin-top:4px;">{{ erro }}</div>
+          <div class="field-error">{{ erro }}</div>
         {% endfor %}
       </div>
 
@@ -83,4 +100,19 @@
     <p class="login__hint" style="margin-top:4px;">IFRN · Campus São Gonçalo do Amarante</p>
   </div>
 </main>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // turma: só aparece quando o tipo de conta é "aluno"
+  (function () {
+    var tipo = document.getElementById("{{ form.tipo.id_for_label }}");
+    var blocoTurma = document.getElementById("bloco-turma");
+    function atualizarTurma() {
+      blocoTurma.style.display = tipo.value === "aluno" ? "" : "none";
+    }
+    tipo.addEventListener("change", atualizarTurma);
+    atualizarTurma();
+  })();
+</script>
 {% endblock %}

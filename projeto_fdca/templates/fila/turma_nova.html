@@ -8,20 +8,20 @@
   <h1>Cadastrar turma</h1>
   <p class="muted" style="margin:0 0 20px">Os alunos escolhem a turma ao criar a conta e só enxergam os atendimentos dela.</p>
 
-  <section class="card" style="padding:20px">
+  <section class="card card--pad">
     {# method="post" + csrf_token: obrigatórios em formulário que grava dados #}
     <form method="post" action="{% url 'turma_nova' %}">
       {% csrf_token %}
 
       {% for erro in form.non_field_errors %}
-        <div class="small" style="color:var(--danger, #b91c1c); margin-bottom:10px">{{ erro }}</div>
+        <div class="alert">{{ erro }}</div>
       {% endfor %}
 
       <div class="field">
         <label for="{{ form.nome.id_for_label }}">{{ form.nome.label }}</label>
         {{ form.nome }}
         {% for erro in form.nome.errors %}
-          <div class="small" style="color:var(--danger, #b91c1c); margin-top:6px">{{ erro }}</div>
+          <div class="field-error">{{ erro }}</div>
         {% endfor %}
       </div>
 

@@ -9,25 +9,25 @@
   <p class="muted" style="margin:0 0 20px">O atendimento é criado como agendado. Os alunos da turma já podem enviar dúvidas, e você inicia o CA no dia marcado.</p>
 
   {% if not tem_turmas %}
-  <section class="card" style="padding:20px">
+  <section class="card card--pad">
     <p style="margin:0 0 12px">Ainda não há turmas cadastradas. Cadastre uma turma antes de criar o atendimento.</p>
     <a class="btn btn--primary" href="{% url 'turma_nova' %}">Cadastrar turma</a>
   </section>
   {% else %}
-  <section class="card" style="padding:20px">
+  <section class="card card--pad">
     {# method="post" + csrf_token: obrigatórios em formulário que grava dados #}
     <form method="post" action="{% url 'atendimento_novo' %}">
       {% csrf_token %}
 
       {% for erro in form.non_field_errors %}
-        <div class="small" style="color:var(--danger, #b91c1c); margin-bottom:10px">{{ erro }}</div>
+        <div class="alert">{{ erro }}</div>
       {% endfor %}
 
       <div class="field">
         <label for="{{ form.turma.id_for_label }}">{{ form.turma.label }}</label>
         {{ form.turma }}
         {% for erro in form.turma.errors %}
-          <div class="small" style="color:var(--danger, #b91c1c); margin-top:6px">{{ erro }}</div>
+          <div class="field-error">{{ erro }}</div>
         {% endfor %}
       </div>
 
@@ -35,7 +35,7 @@
         <label for="{{ form.disciplina.id_for_label }}">{{ form.disciplina.label }}</label>
         {{ form.disciplina }}
         {% for erro in form.disciplina.errors %}
-          <div class="small" style="color:var(--danger, #b91c1c); margin-top:6px">{{ erro }}</div>
+          <div class="field-error">{{ erro }}</div>
         {% endfor %}
       </div>
 
@@ -43,7 +43,7 @@
         <label for="{{ form.data.id_for_label }}">{{ form.data.label }}</label>
         {{ form.data }}
         {% for erro in form.data.errors %}
-          <div class="small" style="color:var(--danger, #b91c1c); margin-top:6px">{{ erro }}</div>
+          <div class="field-error">{{ erro }}</div>
         {% endfor %}
       </div>
 
@@ -52,14 +52,14 @@
           <label for="{{ form.inicio.id_for_label }}">{{ form.inicio.label }}</label>
           {{ form.inicio }}
           {% for erro in form.inicio.errors %}
-            <div class="small" style="color:var(--danger, #b91c1c); margin-top:6px">{{ erro }}</div>
+            <div class="field-error">{{ erro }}</div>
           {% endfor %}
         </div>
         <div>
           <label for="{{ form.fim.id_for_label }}">{{ form.fim.label }}</label>
           {{ form.fim }}
           {% for erro in form.fim.errors %}
-            <div class="small" style="color:var(--danger, #b91c1c); margin-top:6px">{{ erro }}</div>
+            <div class="field-error">{{ erro }}</div>
           {% endfor %}
         </div>
       </div>
@@ -68,7 +68,7 @@
         <label for="{{ form.vagas.id_for_label }}">{{ form.vagas.label }}</label>
         {{ form.vagas }}
         {% for erro in form.vagas.errors %}
-          <div class="small" style="color:var(--danger, #b91c1c); margin-top:6px">{{ erro }}</div>
+          <div class="field-error">{{ erro }}</div>
         {% endfor %}
       </div>
 

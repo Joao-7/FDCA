@@ -24,6 +24,8 @@
     <a class="btn" href="{% url 'turma_nova' %}">Cadastrar turma</a>
   </div>
 
+  {# esta área se atualiza sozinha a cada 15 segundos (veja fdca.js): contagem de alunos e status #}
+  <div id="grade-regiao" data-atualizar="15">
   <div class="card grade-wrap">
     <table class="grade">
       <thead>
@@ -85,5 +87,7 @@
       {% endfor %}
     </ul>
   </section>
+  <p style="margin-top:12px"><span class="live">Atualiza sozinha</span></p>
+  </div>
 </main>
 {% endblock %}

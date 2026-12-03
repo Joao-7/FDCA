@@ -8,44 +8,30 @@
   <h1>Histórico de atendimentos</h1>
   <p class="muted" style="margin:0 0 20px">CAs anteriores, alunos atendidos e comentários</p>
 
-  <div class="filters">
-    <select aria-label="Filtrar por disciplina">
-      <option>Todas as disciplinas</option>
-      <option>Proj. Dev. Software</option>
+  {# filtro por disciplina: o data-auto-submit faz o fdca.js enviar o formulário (GET) assim que a opção muda #}
+  <form class="filters" method="get" action="{% url 'historico' %}">
+    <select name="disciplina" aria-label="Filtrar por disciplina" data-auto-submit>
+      <option value="">Todas as disciplinas</option>
+      {% for d in disciplinas %}
+      <option value="{{ d }}"{% if d == disciplina_atual %} selected{% endif %}>{{ d }}</option>
+      {% endfor %}
     </select>
-    <span class="muted">3 registros</span>
-  </div>
+    <span class="muted">{{ total }} registro{{ total|pluralize }}</span>
+  </form>
 
-  <a class="card hist-item" href="{% url 'historico_detalhe' %}">
-    <div class="hist-item__title">Proj. Dev. Software <span class="badge badge--turma">INFO-2M</span></div>
-    <div class="muted">08/10/2026 · Quarta · 10:15–11:45</div>
+  {% for a in atendimentos %}
+  <a class="card hist-item" href="{% url 'historico_detalhe' a.id %}">
+    <div class="hist-item__title">{{ a.disciplina }} <span class="badge badge--turma">{{ a.turma }}</span></div>
+    <div class="muted">{{ a.data|date:"d/m/Y" }} · {{ a.data|date:"l"|capfirst }} · {{ a.inicio|time:"H:i" }}–{{ a.fim|time:"H:i" }}</div>
     <div class="hist-item__badges">
-      <span class="badge badge--presente">2 presentes</span>
-      <span class="badge badge--ausente">1 ausente</span>
+      <span class="badge badge--presente">{{ a.presentes }} presente{{ a.presentes|pluralize }}</span>
+      <span class="badge badge--ausente">{{ a.ausentes }} ausente{{ a.ausentes|pluralize }}</span>
     </div>
-    <div class="small muted">"Muitas dúvidas sobre o padrão MVC."</div>
+    {% if a.resumo %}<div class="small muted">"{{ a.resumo|truncatechars:90 }}"</div>{% endif %}
     <span class="hist-item__chev">&rsaquo;</span>
   </a>
-
-  <a class="card hist-item" href="{% url 'historico_detalhe' %}">
-    <div class="hist-item__title">Proj. Dev. Software <span class="badge badge--turma">INFO-3M</span></div>
-    <div class="muted">07/10/2026 · Terça · 07:00–08:30</div>
-    <div class="hist-item__badges">
-      <span class="badge badge--presente">3 presentes</span>
-      <span class="badge badge--ausente">1 ausente</span>
-    </div>
-    <span class="hist-item__chev">&rsaquo;</span>
-  </a>
-
-  <a class="card hist-item" href="{% url 'historico_detalhe' %}">
-    <div class="hist-item__title">Proj. Dev. Software <span class="badge badge--turma">INFO-1M</span></div>
-    <div class="muted">02/10/2026 · Quarta · 10:15–11:45</div>
-    <div class="hist-item__badges">
-      <span class="badge badge--presente">2 presentes</span>
-      <span class="badge badge--ausente">0 ausentes</span>
-    </div>
-    <div class="small muted">"Turma iniciante, dúvidas básicas de Java."</div>
-    <span class="hist-item__chev">&rsaquo;</span>
-  </a>
+  {% empty %}
+  <div class="card empty">Nenhum atendimento encerrado{% if disciplina_atual %} nesta disciplina{% endif %} ainda.</div>
+  {% endfor %}
 </main>
 {% endblock %}

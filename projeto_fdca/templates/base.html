@@ -69,6 +69,13 @@
     </div>
   </footer>
 
+  {# Mensagens do Django (messages.success/error nas views). O fdca.js lê esta caixa e mostra cada uma como aviso rápido #}
+  {% if messages %}
+  <div id="mensagens" hidden>
+    {% for m in messages %}<span data-nivel="{{ m.level_tag }}">{{ m }}</span>{% endfor %}
+  </div>
+  {% endif %}
+
   <script src="{% static 'js/fdca.js' %}"></script>
   {% block scripts %}{% endblock %}
 </body>

@@ -1,3 +1,4 @@
+from django.contrib import messages
 from django.contrib.auth import login
 from django.shortcuts import render, redirect
 
@@ -23,6 +24,8 @@ def cadastro_view(request):
         form = CadastroForm(request.POST)  # formulário preenchido com o que foi enviado
         if form.is_valid():
             form.save()  # cria User + Perfil no banco
+            # o aviso aparece como "toast" na tela de login (o base.html mostra as mensagens)
+            messages.success(request, "Conta criada! Entre com a sua matrícula e senha.")
             return redirect("login")
     else:
         form = CadastroForm()  # primeira visita: formulário vazio

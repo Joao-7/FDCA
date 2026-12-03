@@ -9,6 +9,8 @@
 {% endblock %}
 
 {% block content %}
+{# esta área se atualiza sozinha a cada 8 segundos (veja fdca.js): posição, lista e o aviso de "você foi chamado" #}
+<div id="fila-regiao" data-atualizar="8">
 <main class="container" style="max-width:640px">
 
   {% if meu_item %}
@@ -17,43 +19,33 @@
     <div class="eyebrow">{{ atendimento.turma }}</div>
     <h1>{{ atendimento.disciplina }}</h1>
 
-    {# Posição e lista fixas de exemplo. Depois podem virar dados reais enviados pela view #}
+    {% if atendimento.status == "agendado" %}
+      <div class="notice" style="margin-top:16px">O atendimento ainda não começou. Sua dúvida está registrada e você será chamado quando o professor abrir o CA.</div>
+    {% elif atendimento.status == "pausado" %}
+      <div class="notice" style="margin-top:16px">O atendimento está pausado pelo professor. Aguarde, você continua na fila.</div>
+    {% endif %}
+
     <section class="card posicao" style="margin:20px 0">
-      <div class="muted small">Sua posição na fila</div>
-      <div class="posicao__num">3º de 7 alunos</div>
+      {% if meu_item.status == "chamado" %}
+        <div class="muted small">Você foi chamado</div>
+        <div class="posicao__num">Sua vez!</div>
+      {% else %}
+        <div class="muted small">Sua posição na fila</div>
+        <div class="posicao__num">{{ posicao }}º de {{ total }} aluno{{ total|pluralize }}</div>
+      {% endif %}
     </section>
 
     <section class="card">
       <ul class="queue">
-        <li class="is-atual">
-          <span class="queue__pos">1</span>
-          <div class="queue__body"><div class="queue__nome">Beatriz Souza</div></div>
-          <span class="badge badge--ativo">Sendo atendido</span>
+        {% for item in fila %}
+        <li class="{% if item.status == 'chamado' %}is-atual{% elif item.e_meu %}is-eu{% endif %}">
+          <span class="queue__pos">{{ forloop.counter }}</span>
+          <div class="queue__body">
+            <div class="queue__nome">{{ item.aluno.get_full_name|default:item.aluno.username }}{% if item.e_meu %}<span class="tag">Você</span>{% endif %}</div>
+          </div>
+          {% if item.status == "chamado" %}<span class="badge badge--ativo">Sendo atendido</span>{% endif %}
         </li>
-        <li>
-          <span class="queue__pos">2</span>
-          <div class="queue__body"><div class="queue__nome">Lucas Ferreira <span class="tag">Enviada antecipadamente</span></div></div>
-        </li>
-        <li class="is-eu">
-          <span class="queue__pos">3</span>
-          <div class="queue__body"><div class="queue__nome">{{ user.first_name }}</div></div>
-        </li>
-        <li>
-          <span class="queue__pos">4</span>
-          <div class="queue__body"><div class="queue__nome">Marina Dias</div></div>
-        </li>
-        <li>
-          <span class="queue__pos">5</span>
-          <div class="queue__body"><div class="queue__nome">Pedro Lima</div></div>
-        </li>
-        <li>
-          <span class="queue__pos">6</span>
-          <div class="queue__body"><div class="queue__nome">Julia Rocha</div></div>
-        </li>
-        <li>
-          <span class="queue__pos">7</span>
-          <div class="queue__body"><div class="queue__nome">Rafael Nunes</div></div>
-        </li>
+        {% endfor %}
       </ul>
     </section>
 
@@ -61,28 +53,35 @@
       {# só quem está aguardando pode sair; depois de chamado o botão deixa de existir #}
       <button class="btn btn--danger btn--block" type="button" style="margin-top:20px" data-abrir-modal="modal-sair">Sair da fila</button>
     {% else %}
-      <p class="muted" style="margin-top:20px; text-align:center">Você foi chamado.</p>
+      {# o data-aviso faz o fdca.js mostrar um aviso rápido quando isto aparece depois da primeira carga #}
+      <p class="muted" style="margin-top:20px; text-align:center" data-aviso="Você foi chamado! Dirija-se ao professor.">Você foi chamado.</p>
     {% endif %}
+    <p style="margin-top:16px; text-align:center"><span class="live">Atualiza sozinha</span></p>
 
   {% elif atendimento %}
-    {# ESTADO 2: há atendimento ativo para a turma e o aluno ainda não entrou na fila #}
+    {# ESTADO 2: há atendimento aberto para a turma e o aluno ainda não entrou na fila #}
     <a class="back" href="{% url 'grade_aluno' %}">&larr; Voltar para Minha Grade</a>
     <div class="eyebrow">{{ atendimento.turma }}</div>
     <h1>{{ atendimento.disciplina }}</h1>
+    <p class="muted small" style="margin:0">{{ total }}/{{ atendimento.vagas }} na fila</p>
 
-    <section class="card" style="margin:20px 0">
+    {% if atendimento.status == "agendado" %}
+      <div class="notice" style="margin-top:16px">O atendimento ainda não começou. Sua dúvida ficará registrada e você entrará na fila assim que o professor abrir o CA.</div>
+    {% endif %}
+
+    <section class="card card--pad" style="margin:20px 0">
       {# method="post" + csrf_token: obrigatórios em formulário que grava dados #}
       <form method="post" action="{% url 'fila_aluno' %}">
         {% csrf_token %}
 
         {% for erro in form.non_field_errors %}
-          <div class="small" style="color:var(--danger, #b91c1c); margin-bottom:10px">{{ erro }}</div>
+          <div class="alert">{{ erro }}</div>
         {% endfor %}
 
         <label for="{{ form.duvida.id_for_label }}">{{ form.duvida.label }}</label>
         {{ form.duvida }}
         {% for erro in form.duvida.errors %}
-          <div class="small" style="color:var(--danger, #b91c1c); margin-top:6px">{{ erro }}</div>
+          <div class="field-error">{{ erro }}</div>
         {% endfor %}
 
         <button class="btn btn--primary btn--block" type="submit" style="margin-top:16px">Entrar na fila</button>
@@ -90,10 +89,10 @@
     </section>
 
   {% else %}
-    {# ESTADO 3: não há atendimento ativo hoje para a turma do aluno #}
+    {# ESTADO 3: não há atendimento aberto (agendado ou ativo) para a turma do aluno #}
     <a class="back" href="{% url 'grade_aluno' %}">&larr; Voltar para Minha Grade</a>
     <h1>Fila</h1>
-    <p class="muted">Não há atendimento ativo para a sua turma agora.</p>
+    <p class="muted">Não há atendimento aberto para a sua turma agora.</p>
   {% endif %}
 </main>
 
@@ -106,7 +105,7 @@
       <h2>Sair da fila?</h2>
       <button type="button" class="modal__close" data-close-modal aria-label="Fechar">&times;</button>
     </div>
-    <p class="muted" style="margin:0">Você perde sua posição atual e sua dúvida será descartada.</p>
+    <p class="muted" style="margin:0">Você perde sua posição atual e sua dúvida não será atendida.</p>
     <div class="modal__actions">
       <button type="button" class="btn" data-close-modal>Continuar na fila</button>
       <button type="submit" class="btn btn--danger">Sair da fila</button>
@@ -114,4 +113,5 @@
   </form>
 </div>
 {% endif %}
+</div>
 {% endblock %}
