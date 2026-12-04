@@ -1,5 +1,6 @@
 from django import forms
 from django.contrib.auth import authenticate, get_user_model
+from django.contrib.auth.forms import PasswordResetForm
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.db import transaction
@@ -36,6 +37,54 @@ class LoginForm(forms.Form):
         self.usuario = usuario
         self.perfil = perfil
         return dados
+
+
+class PerfilEdicaoForm(forms.Form):
+    """Permite editar os dados pessoais sem alterar matrícula, tipo ou turma."""
+    nome = forms.CharField(
+        label="Nome completo",
+        max_length=150,
+        widget=forms.TextInput(attrs={"class": "input", "autocomplete": "name"}),
+    )
+    email = forms.EmailField(
+        label="E-mail",
+        widget=forms.EmailInput(attrs={"class": "input", "autocomplete": "email"}),
+    )
+
+    def __init__(self, *args, usuario, **kwargs):
+        self.usuario = usuario
+        super().__init__(*args, **kwargs)
+        self.fields["nome"].initial = usuario.get_full_name() or usuario.username
+        self.fields["email"].initial = usuario.email
+
+    def clean_nome(self):
+        nome = self.cleaned_data["nome"].strip()
+        if not nome:
+            raise ValidationError("Informe o seu nome completo.")
+        return nome
+
+    def clean_email(self):
+        email = self.cleaned_data["email"].strip().lower()
+        if User.objects.filter(email__iexact=email).exclude(pk=self.usuario.pk).exists():
+            raise ValidationError("Este e-mail já está associado a outra conta.")
+        return email
+
+    def save(self):
+        self.usuario.first_name = self.cleaned_data["nome"]
+        self.usuario.last_name = ""
+        self.usuario.email = self.cleaned_data["email"]
+        self.usuario.save(update_fields=["first_name", "last_name", "email"])
+        return self.usuario
+
+
+class RecuperarSenhaForm(PasswordResetForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["email"].widget.attrs.update({
+            "class": "input",
+            "autocomplete": "email",
+            "placeholder": "E-mail cadastrado na conta",
+        })
 
 
 class CadastroForm(forms.Form):

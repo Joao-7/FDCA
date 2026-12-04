@@ -7,7 +7,7 @@ from .models import Atendimento, ItemFila
 
 
 class EntrarFilaForm(forms.ModelForm):
-    class Meta:
+    class Meta: 
         model = ItemFila
         fields = ['duvida']
         widgets = {
@@ -98,7 +98,7 @@ class AtendimentoForm(forms.ModelForm):
             raise forms.ValidationError("O máximo permitido é 10 vagas por sessão.")
         return vagas
 
-    def clean(self):
+    def clean(self):        
         dados = super().clean()
         turma = dados.get('turma')
         data = dados.get('data')
@@ -108,12 +108,49 @@ class AtendimentoForm(forms.ModelForm):
         if inicio and fim and fim <= inicio:
             self.add_error('fim', "O horário de fim deve ser depois do início.")
 
-        if turma and data and inicio:
-            conflito = Atendimento.objects.filter(turma=turma, data=data, inicio=inicio)
+        # Impede sobreposição de intervalos na mesma turma e data
+        # Dois intervalos [inicio, fim) e [outro_inicio, outro_fim) se sobrepõem
+        # quando inicio < outro_fim e outro_inicio < fim
+        if turma and data and inicio and fim and not self.errors:
+            conflitos = Atendimento.objects.filter(
+                turma=turma,
+                data=data,
+            ).exclude(
+                status__in=[Atendimento.STATUS_CANCELADO, Atendimento.STATUS_ENCERRADO]
+            )
             if self.instance.pk:
-                conflito = conflito.exclude(pk=self.instance.pk)
-            if conflito.exists():
-                self.add_error('inicio', "Já existe um atendimento cadastrado para esta turma neste dia e horário.")
+                conflitos = conflitos.exclude(pk=self.instance.pk)
+
+            for outro in conflitos:
+                # sobreposição: o novo começa antes do outro terminar
+                # e o outro começa antes do novo terminar
+                if inicio < outro.fim and outro.inicio < fim:
+                    self.add_error(
+                        'inicio',
+                        f"Já existe um atendimento nesta turma no intervalo "
+                        f"{outro.inicio:%H:%M}–{outro.fim:%H:%M}. "
+                        "Os horários não podem se sobrepor."
+                    )
+                    break
+
+        # Se estiver editando e já houver alunos na fila, não permite mudar data/horário
+        if self.instance.pk and not self.errors:
+            tem_alunos = ItemFila.objects.filter(
+                atendimento=self.instance,
+                status__in=['aguardando', 'chamado'],
+            ).exists()
+            if tem_alunos:
+                mudou_horario = (
+                    data != self.instance.data
+                    or inicio != self.instance.inicio
+                    or fim != self.instance.fim
+                )
+                if mudou_horario:
+                    self.add_error(
+                        None,
+                        "Não é possível alterar data ou horário porque já existem alunos na fila. "
+                        "Você pode apenas ajustar as vagas ou a disciplina."
+                    )
 
         return dados
 

@@ -1,0 +1,10 @@
+{% autoescape off %}Olá,
+
+Recebemos uma solicitação para redefinir a senha da sua conta FDCA.
+Para criar uma nova senha, acesse este link:
+{{ protocol }}://{{ domain }}{% url 'senha_redefinir_confirmar' uidb64=uid token=token %}
+
+Se você não solicitou a alteração, ignore esta mensagem. Sua senha atual continuará válida.
+
+Atenciosamente,
+Equipe FDCA{% endautoescape %}

@@ -28,6 +28,9 @@
         <input class="input" id="senha" name="senha" type="password" placeholder="••••••••" required>
       </div>
       <button class="btn btn--primary btn--block" type="submit">Entrar</button>
+      <p class="login__hint" style="text-align:center; margin-bottom:0;">
+        <a href="{% url 'senha_redefinir' %}">Esqueceu a senha?</a>
+      </p>
     </form>
 
     <p class="login__hint">Não tem conta? <a href="{% url 'cadastro' %}">Cadastre-se</a></p>

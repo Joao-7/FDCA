@@ -198,8 +198,6 @@ def fila_aluno(request):
                 erro = "Você já está na fila deste atendimento."
             elif atendimento is None:
                 erro = "Não há atendimento aberto para a sua turma agora."
-            elif len(fila) >= atendimento.vagas:
-                erro = "A fila deste atendimento está cheia."
             else:
                 item = form.save(commit=False)  # monta o ItemFila, mas ainda NÃO grava no banco
                 item.atendimento = atendimento  # em qual fila o aluno está entrando
@@ -207,16 +205,26 @@ def fila_aluno(request):
                 erro = None
                 try:
                     with transaction.atomic():
-                        item.save()  # agora sim grava
+                        # trava a linha do atendimento para evitar condição de corrida no limite de vagas
+                        atendimento_locked = Atendimento.objects.select_for_update().get(pk=atendimento.pk)
+                        ocupadas = ItemFila.objects.filter(
+                            atendimento=atendimento_locked,
+                            status__in=NA_FILA,
+                        ).count()
+                        if ocupadas >= atendimento_locked.vagas:
+                            erro = "A fila deste atendimento está cheia."
+                        else:
+                            item.save()  # agora sim grava
                 except IntegrityError:
                     # o banco recusou: o aluno já tem um item ativo neste atendimento
                     erro = "Você já está na fila deste atendimento."
                 else:
-                    if atendimento.status == Atendimento.STATUS_AGENDADO:
-                        messages.success(request, "Dúvida enviada! Você será chamado quando o professor iniciar o CA.")
-                    else:
-                        messages.success(request, "Você entrou na fila.")
-                    return redirect("fila_aluno")  # evita reenviar o formulário ao atualizar a página
+                    if erro is None:
+                        if atendimento.status == Atendimento.STATUS_AGENDADO:
+                            messages.success(request, "Dúvida enviada! Você será chamado quando o professor iniciar o CA.")
+                        else:
+                            messages.success(request, "Você entrou na fila.")
+                        return redirect("fila_aluno")  # evita reenviar o formulário ao atualizar a página
             # regra de negócio recusada: o aviso aparece como toast na tela da fila
             messages.error(request, erro)
             return redirect("fila_aluno")

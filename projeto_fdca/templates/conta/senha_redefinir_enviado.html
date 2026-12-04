@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Verifique seu e-mail · FDCA{% endblock %}
+{% block topbar %}{% endblock %}
+
+{% block content %}
+<main class="login">
+  <div class="login__box">
+    <h1>Verifique seu e-mail</h1>
+    <p class="muted">Se houver uma conta associada ao endereço informado, você receberá uma mensagem com as instruções para redefinir a senha. Confira também a caixa de spam.</p>
+    <p class="login__hint"><a href="{% url 'login' %}">Voltar ao login</a></p>
+  </div>
+</main>
+{% endblock %}
