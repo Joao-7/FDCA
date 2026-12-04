@@ -69,4 +69,4 @@ def alterar_senha(request):
         messages.success(request, "A sua senha foi alterada.")
         return redirect("perfil_editar")
 
-    return render(request, "conta/perfil/alterar_senha.html", {"form": form})
+    return render(request, "conta/alterar_senha.html", {"form": form})
