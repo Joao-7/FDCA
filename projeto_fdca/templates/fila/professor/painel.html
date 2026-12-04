@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Painel · {{ atendimento.disciplina }} {{ atendimento.turma }}{% endblock %}
+
+{% block content %}
+<main class="container" style="max-width:760px">
+  <a class="back" href="{% url 'atendimentos_professor' %}">&larr; Voltar para Minha Grade</a>
+
+  {# esta área se atualiza sozinha a cada 10 segundos (veja fdca.js): fila, contador e botões #}
+  <div id="painel-regiao" data-atualizar="10">
+  <div class="panel-head">
+    <div>
+      <div class="eyebrow">{{ atendimento.turma }}</div>
+      <h1>{{ atendimento.disciplina }}</h1>
+      <span class="status status--{{ atendimento.status }}">{% if atendimento.status == "ativo" %}Atendimento ativo{% else %}Atendimento pausado{% endif %}</span>
+      <div class="small muted" style="margin-top:6px">{{ atendimento.data|date:"d/m/Y" }} · {{ atendimento.inicio|time:"H:i" }} às {{ atendimento.fim|time:"H:i" }}</div>
+    </div>
+    <div style="text-align:right">
+      <div class="counter">{{ n_fila }}/{{ atendimento.vagas }}</div>
+      <div class="small muted">alunos na fila</div>
+      <div style="margin-top:6px"><span class="live">Atualiza sozinho</span></div>
+    </div>
+  </div>
+
+  {% if erro %}
+  <div class="alert" role="alert" style="margin:16px 0">{{ erro }}</div>
+  {% endif %}
+
+  <!-- Todos os botões enviam POST para esta página. O botão clicado manda seu "value" no campo "acao" -->
+  <form method="post">
+    {% csrf_token %}
+    <section class="card">
+      <ul class="queue">
+        {% for item in itens %}
+        <li{% if item.status == "chamado" %} class="is-atual"{% endif %}>
+          <input type="checkbox" name="selecionados" value="{{ item.id }}" class="sel" aria-label="Selecionar {{ item.aluno.get_full_name|default:item.aluno.username }}">
+          <span class="queue__pos">{{ forloop.counter }}</span>
+          <div class="queue__body">
+            <div class="queue__nome">{{ item.aluno.get_full_name|default:item.aluno.username }}
+              <span class="small muted">{{ item.aluno.perfil_fdca.matricula }}</span>
+              {% if item.antecipada %}<span class="tag">Enviada antecipadamente</span>{% endif %}
+            </div>
+            <div class="queue__duvida">{{ item.duvida|default:"(sem dúvida escrita)"|linebreaksbr }}</div>
+          </div>
+          {% if item.status == "chamado" %}<span class="badge badge--ativo">Chamado</span>{% endif %}
+        </li>
+        {% empty %}
+        <li>
+          <div class="queue__body">
+            <div class="queue__duvida">Nenhum aluno na fila ainda.</div>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    <div class="actions">
+      <button class="btn btn--primary" type="submit" name="acao" value="chamar" id="btn-chamar" disabled>Chamar
+        selecionados</button>
+      <button class="btn" type="submit" name="acao" value="ausente" id="btn-ausente" disabled>Marcar ausente</button>
+      {% if atendimento.status == "ativo" %}
+      <button class="btn" type="submit" name="acao" value="pausar">Pausar atendimento</button>
+      {% else %}
+      <button class="btn" type="submit" name="acao" value="retomar">Retomar atendimento</button>
+      {% endif %}
+      <button class="btn btn--danger" type="button" data-abrir-modal="modal-encerrar">Encerrar atendimento</button>
+    </div>
+  </form>
+  </div>
+</main>
+
+<!-- Resumo ao encerrar: lista de presença, resumo das dúvidas e comentário -->
+<div class="modal" id="modal-encerrar" role="dialog" aria-modal="true">
+  <form class="modal__box modal__box--wide" method="post">
+    {% csrf_token %}
+    <input type="hidden" name="acao" value="encerrar">
+    <div class="modal__head">
+      <div>
+        <h2>Encerrar atendimento</h2>
+        <div class="small muted">{{ atendimento.disciplina }} · {{ atendimento.turma }}</div>
+      </div>
+      <button type="button" class="modal__close" data-close-modal aria-label="Fechar">&times;</button>
+    </div>
+
+    <label>Lista de presença</label>
+    <div class="card" style="margin-bottom:16px">
+      <ul class="queue">
+        {% for item in chamados %}
+        <li>
+          <div class="queue__body">
+            <div class="queue__nome">{{ item.aluno.get_full_name|default:item.aluno.username }}</div>
+          </div>
+          <div class="presenca">
+            <label><input type="radio" name="presenca_{{ item.id }}" value="presente" checked> Presente</label>
+            <label><input type="radio" name="presenca_{{ item.id }}" value="ausente"> Ausente</label>
+          </div>
+        </li>
+        {% empty %}
+        <li>
+          <div class="queue__body">
+            <div class="queue__duvida">Nenhum aluno foi chamado neste atendimento.</div>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <div class="field">
+      <label for="resumo">Resumo das dúvidas</label>
+      <textarea id="resumo" name="resumo" required placeholder="Ex: Muitas dúvidas sobre o padrão MVC."></textarea>
+    </div>
+    <div class="field">
+      <label for="comentario">Comentário <span class="muted">(opcional)</span></label>
+      <textarea id="comentario" name="comentario" placeholder="Observações sobre o atendimento"></textarea>
+    </div>
+
+    <div class="modal__actions">
+      <button type="button" class="btn" data-close-modal>Cancelar</button>
+      <button type="submit" class="btn btn--primary">Salvar registro</button>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/fila/painel_professor.js' %}"></script>
+{% endblock %}

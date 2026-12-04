@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Painel · {{ atendimento.disciplina }} {{ atendimento.turma }}{% endblock %}
+
+{% block content %}
+<main class="container" style="max-width:760px">
+  <a class="back" href="{% url 'atendimentos_professor' %}">&larr; Voltar para Minha Grade</a>
+
+  {# esta área se atualiza sozinha a cada 10 segundos (veja fdca.js): dúvidas que chegam antes do CA #}
+  <div id="painel-regiao" data-atualizar="10">
+  <div class="panel-head">
+    <div>
+      <div class="eyebrow">{{ atendimento.turma }}</div>
+      <h1>{{ atendimento.disciplina }}</h1>
+      <span class="status">Atendimento não iniciado</span>
+      <div class="small muted" style="margin-top:6px">{{ atendimento.data|date:"d/m/Y" }} · {{ atendimento.inicio|time:"H:i" }} às {{ atendimento.fim|time:"H:i" }}</div>
+    </div>
+    <div style="text-align:right">
+      <div class="counter">{{ n_fila }}/{{ atendimento.vagas }}</div>
+      <div class="small muted">dúvidas recebidas</div>
+      <div style="margin-top:6px"><span class="live">Atualiza sozinho</span></div>
+    </div>
+  </div>
+
+  {% if erro %}
+  <div class="alert" role="alert" style="margin:16px 0">{{ erro }}</div>
+  {% endif %}
+
+  <section class="card">
+    <ul class="queue">
+      {% for item in itens %}
+      <li>
+        <span class="queue__pos">{{ forloop.counter }}</span>
+        <div class="queue__body">
+          <div class="queue__nome">{{ item.aluno.get_full_name|default:item.aluno.username }}
+            <span class="small muted">{{ item.aluno.perfil_fdca.matricula }}</span>
+            {% if item.antecipada %}<span class="tag">Enviada antecipadamente</span>{% endif %}
+          </div>
+          <div class="queue__duvida">{{ item.duvida|default:"(sem dúvida escrita)"|linebreaksbr }}</div>
+        </div>
+      </li>
+      {% empty %}
+      <li>
+        <div class="queue__body">
+          <div class="queue__duvida">Nenhuma dúvida recebida ainda.</div>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <form method="post" class="actions">
+    {% csrf_token %}
+    <button class="btn btn--primary" type="submit" name="acao" value="iniciar">Iniciar atendimento</button>
+    <a class="btn" href="{% url 'atendimento_editar' atendimento.id %}">Editar</a>
+    <button class="btn btn--danger" type="submit" formaction="{% url 'atendimento_excluir' atendimento.id %}"
+      onclick="return confirm('Excluir este atendimento? As dúvidas já enviadas serão apagadas.')">Excluir</button>
+    <button class="btn btn--danger" type="submit" name="acao" value="cancelar"
+      onclick="return confirm('Cancelar este atendimento? As dúvidas já enviadas não serão atendidas.')">Cancelar atendimento</button>
+  </form>
+  </div>
+</main>
+{% endblock %}

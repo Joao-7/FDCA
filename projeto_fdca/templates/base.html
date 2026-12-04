@@ -7,12 +7,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}FDCA{% endblock %}</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{% static 'css/global.css' %}">
+  <link rel="stylesheet" href="{% static 'css/global.css' %}?v=20261203-3">
   <link rel="icon" type="image/svg+xml"
     href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cstyle%3E@media(prefers-color-scheme:dark){path{stroke:white}}%3C/style%3E%3Cpath d='M22 10L12 5 2 10l10 5 10-5z'/%3E%3Cpath d='M6 12v5c3 3 9 3 12 0v-5'/%3E%3C/svg%3E" />
 </head>
 
-<body>
+<body> 
 
   {% block topbar %}
   <header class="topbar">
@@ -62,14 +62,26 @@
         <span class="footer__sep">·</span>
         <span>© 2026</span>
       </div>
+      <div class="footer__team">
+        <span>Equipe desenvolvedora:</span>
+        <strong>João Lucas Alves Dantas · Lucas Gomes da Silva · Viniciws Palhano Dantas</strong>
+      </div>
       <div class="footer__links">
-        <a href="#">Sobre</a>
-        <a href="#">Ajuda</a>
+        <a href="{% url 'sobre' %}">Sobre</a>
+        <a href="{% url 'ajuda' %}">Ajuda</a>
       </div>
     </div>
   </footer>
 
+  {# Mensagens do Django (messages.success/error nas views). O fdca.js lê esta caixa e mostra cada uma como aviso rápido #}
+  {% if messages %}
+  <div id="mensagens" hidden>
+    {% for m in messages %}<span data-nivel="{{ m.level_tag }}">{{ m }}</span>{% endfor %}
+  </div>
+  {% endif %}
+
   <script src="{% static 'js/fdca.js' %}"></script>
+  <script src="{% static 'js/mostrar_senha.js' %}"></script>
   {% block scripts %}{% endblock %}
 </body>
 

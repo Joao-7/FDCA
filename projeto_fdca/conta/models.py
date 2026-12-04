@@ -11,7 +11,6 @@ class Turma(models.Model):
     def __str__(self):
         return self.nome
 
-
 class Perfil(models.Model):
     TIPO_ALUNO = 'aluno'
     TIPO_PROFESSOR = 'professor'
@@ -25,6 +24,7 @@ class Perfil(models.Model):
         on_delete=models.CASCADE,
         related_name='perfil_fdca',
     )
+    
     matricula = models.CharField(max_length=30, unique=True)
     tipo = models.CharField(max_length=12, choices=TIPO_CHOICES)
     turma = models.ForeignKey(

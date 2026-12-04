@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}Criar conta · FDCA{% endblock %}
+
+{% block topbar %}{% endblock %}
+
+{% block content %}
+<main class="login">
+  <div class="login__box" style="max-width: 440px;">
+    <div class="logo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M22 10L12 5 2 10l10 5 10-5z"/>
+        <path d="M6 12v5c3 3 9 3 12 0v-5"/>
+      </svg>
+    </div>
+    <h1>Criar conta</h1>
+    <p class="muted" style="margin:4px 0 0;">Fila Digital do Centro de Aprendizagem</p>
+
+    <form class="card login__card" method="post" action="{% url 'cadastro' %}" novalidate>
+      {% csrf_token %}
+
+      {% if form.non_field_errors %}
+        <div class="alert">
+          {% for erro in form.non_field_errors %}{{ erro }}{% endfor %}
+        </div>
+      {% endif %}
+
+      <div class="field">
+        <label for="{{ form.nome.id_for_label }}">{{ form.nome.label }}</label>
+        {{ form.nome }}
+        {% for erro in form.nome.errors %}
+          <div class="field-error">{{ erro }}</div>
+        {% endfor %}
+      </div>
+
+      <div class="field">
+        <label for="{{ form.email.id_for_label }}">{{ form.email.label }}</label>
+        {{ form.email }}
+        {% for erro in form.email.errors %}
+          <div class="field-error">{{ erro }}</div>
+        {% endfor %}
+      </div>
+
+      <div class="field">
+        <label for="{{ form.matricula.id_for_label }}">{{ form.matricula.label }}</label>
+        {{ form.matricula }}
+        {% for erro in form.matricula.errors %}
+          <div class="field-error">{{ erro }}</div>
+        {% endfor %}
+      </div>
+
+      <div class="field">
+        <label for="{{ form.tipo.id_for_label }}">{{ form.tipo.label }}</label>
+        {{ form.tipo }}
+        {% for erro in form.tipo.errors %}
+          <div class="field-error">{{ erro }}</div>
+        {% endfor %}
+      </div>
+
+      {# a turma só faz sentido para aluno: o script no final da página esconde este bloco para professor #}
+      <div class="field" id="bloco-turma">
+        <label for="{{ form.turma.id_for_label }}">{{ form.turma.label }}</label>
+        {{ form.turma }}
+        {% for erro in form.turma.errors %}
+          <div class="field-error">{{ erro }}</div>
+        {% endfor %}
+      </div>
+
+      <div class="field">
+        <label for="{{ form.senha.id_for_label }}">{{ form.senha.label }}</label>
+        {{ form.senha }}
+        {% for erro in form.senha.errors %}
+          <div class="field-error">{{ erro }}</div>
+        {% endfor %}
+      </div>
+
+      <div class="field">
+        <label for="{{ form.confirmar_senha.id_for_label }}">{{ form.confirmar_senha.label }}</label>
+        {{ form.confirmar_senha }}
+        {% for erro in form.confirmar_senha.errors %}
+          <div class="field-error">{{ erro }}</div>
+        {% endfor %}
+      </div>
+
+      <button class="btn btn--primary btn--block" type="submit" style="margin-top:8px;">
+        Criar conta
+      </button>
+    </form>
+
+    <p class="login__hint">
+      Já tem uma conta? <a href="{% url 'login' %}">Entrar</a>
+    </p>
+    <p class="login__hint" style="margin-top:4px;">IFRN · Campus São Gonçalo do Amarante</p>
+  </div>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // turma: só aparece quando o tipo de conta é "aluno"
+  (function () {
+    var tipo = document.getElementById("{{ form.tipo.id_for_label }}");
+    var blocoTurma = document.getElementById("bloco-turma");
+    function atualizarTurma() {
+      blocoTurma.style.display = tipo.value === "aluno" ? "" : "none";
+    }
+    tipo.addEventListener("change", atualizarTurma);
+    atualizarTurma();
+  })();
+</script>
+{% endblock %}

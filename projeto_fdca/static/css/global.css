@@ -257,7 +257,7 @@ textarea {
 
 /* Login */
 .login {
-  min-height: 100vh;
+  flex: 1;
   display: grid;
   place-items: center;
   padding: 24px;
@@ -672,6 +672,44 @@ textarea {
   min-width: 0;
 }
 
+.queue__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+
+.queue__actions .btn {
+  white-space: nowrap;
+}
+
+.queue__actions--professor {
+  gap: 0;
+}
+
+.queue__actions--professor .badge + .btn {
+  margin-left: 16px;
+}
+
+@media (max-width: 640px) {
+  .topbar__inner {
+    flex-wrap: wrap;
+    gap: 10px 14px;
+  }
+
+  .queue li {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .queue__actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+}
+
 .queue__nome {
   font-weight: 600;
 }
@@ -843,6 +881,32 @@ textarea {
   color: var(--text);
 }
 
+.info-page {
+  max-width: 760px;
+}
+
+.info-card {
+  margin: 16px 0;
+}
+
+.info-card h2 {
+  margin-bottom: 10px;
+}
+
+.info-card p:last-child,
+.info-card ul:last-child,
+.info-card ol:last-child {
+  margin-bottom: 0;
+}
+
+.info-card li + li {
+  margin-top: 8px;
+}
+
+.team-list {
+  padding-left: 20px;
+}
+
 @media (max-width: 640px) {
   .row {
     grid-template-columns: 1fr;
@@ -892,11 +956,6 @@ textarea {
 }
 
 /*Footer*/
-body {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-}
 
 .page-content {
   flex: 1;
@@ -938,6 +997,20 @@ body {
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
+}
+
+.footer__team {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: #9ca3af;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.footer__team strong {
+  color: #e5e7eb;
+  font-weight: 500;
 }
 
 .footer__sep {
@@ -1033,5 +1106,129 @@ body {
   .cell__sub,
   .cell__foot {
     font-size: 13px;
+  }
+}
+/* Garantir estilo nos campos do formulário de cadastro/login */
+.login__card input,
+.login__card select,
+.login__card textarea,
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: #f9fafb;
+  font: inherit;
+  color: var(--text);
+  box-sizing: border-box;
+}
+
+.login__card input:focus,
+.login__card select:focus,
+.login__card textarea:focus,
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
+  outline: 2px solid var(--blue-line);
+  background: #fff;
+  border-color: var(--blue);
+}
+
+.login__card .alert,
+.field .alert {
+  background: var(--red-soft);
+  color: #991b1b;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  margin-bottom: 16px;
+  font-size: 13px;
+}
+
+
+/* ===== Páginas dinâmicas ===== */
+
+/* erro embaixo de um campo de formulário */
+.field-error {
+  color: var(--red);
+  font-size: 12px;
+  margin-top: 6px;
+}
+
+/* status da fila e do atendimento */
+.badge--chamado,
+.badge--atendido {
+  background: var(--green-soft);
+  color: var(--green);
+  border: 1px solid #bbf7d0;
+}
+
+.badge--encerrado,
+.badge--cancelado,
+.badge--desistiu {
+  background: #f3f4f6;
+  color: var(--faint);
+}
+
+.status--agendado {
+  color: var(--muted);
+}
+
+.status--encerrado,
+.status--cancelado {
+  color: var(--faint);
+}
+
+/* célula da grade que não é clicável (atendimento encerrado ou aluno já em outra fila) */
+div.cell {
+  cursor: default;
+}
+
+div.cell:hover {
+  box-shadow: none;
+}
+
+.cell--encerrado,
+.cell--cancelado {
+  background: #f9fafb;
+}
+
+.cell--encerrado .cell__nome,
+.cell--cancelado .cell__nome {
+  color: var(--muted);
+}
+
+/* aviso rápido de erro */
+.toast--erro {
+  background: var(--red);
+}
+
+/* indicador de "esta área se atualiza sozinha" */
+.live {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--faint);
+}
+
+.live::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #22c55e;
+  animation: live-pulse 2s ease-in-out infinite;
+}
+
+@keyframes live-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .35; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live::before {
+    animation: none;
   }
 }

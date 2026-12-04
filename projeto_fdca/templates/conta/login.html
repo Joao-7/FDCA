@@ -21,7 +21,7 @@
 
       <div class="field">
         <label for="matricula">Matrícula</label>
-        <input class="input" id="matricula" name="matricula" type="text" inputmode="numeric" placeholder="Ex: 20241164010000" required autofocus>
+        <input class="input" id="matricula" name="matricula" type="text" placeholder="Digite sua matrícula" required autofocus>
       </div>
       <div class="field">
         <label for="senha">Senha</label>
@@ -30,6 +30,7 @@
       <button class="btn btn--primary btn--block" type="submit">Entrar</button>
     </form>
 
+    <p class="login__hint">Não tem conta? <a href="{% url 'cadastro' %}">Cadastre-se</a></p>
     <p class="login__hint">IFRN - São Gonçalo do Amarante</p>
   </div>
 </main>

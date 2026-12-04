@@ -1,14 +1,18 @@
-// Painel do professor: só libera "Chamar" e "Marcar ausente" quando há alunos marcados
+// Painel do professor: só libera "Chamar" e "Marcar ausente" quando há alunos marcados.
+// Usa delegação de eventos e reavalia depois de cada atualização automática da fila.
 (function () {
-  var checks = document.querySelectorAll('.sel');
-  var chamar = document.getElementById('btn-chamar');
-  var ausente = document.getElementById('btn-ausente');
-  if (!chamar) return;
-
   function atualizar() {
-    var algum = Array.prototype.some.call(checks, function (c) { return c.checked; });
+    var chamar = document.getElementById('btn-chamar');
+    var ausente = document.getElementById('btn-ausente');
+    if (!chamar || !ausente) return;
+    var algum = document.querySelector('.sel:checked') !== null;
     chamar.disabled = !algum;
     ausente.disabled = !algum;
   }
-  checks.forEach(function (c) { c.addEventListener('change', atualizar); });
+
+  document.addEventListener('change', function (e) {
+    if (e.target.classList && e.target.classList.contains('sel')) atualizar();
+  });
+  document.addEventListener('fdca:atualizado', atualizar);
+  atualizar();
 })();

@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Atendimento {{ atendimento.data|date:"d/m/Y" }} · FDCA{% endblock %}
+
+{% block content %}
+<main class="container" style="max-width:680px">
+  <a class="back" href="{% url 'historico' %}">&larr; Voltar para o histórico</a>
+  <div class="eyebrow">{{ atendimento.turma }}</div>
+  <h1>{{ atendimento.disciplina }}</h1>
+  <p class="muted" style="margin:0 0 20px">{{ atendimento.data|date:"d/m/Y" }} · {{ atendimento.data|date:"l"|capfirst }} · {{ atendimento.inicio|time:"H:i" }}–{{ atendimento.fim|time:"H:i" }}</p>
+
+  {% if atendimento.resumo %}
+  <div class="field">
+    <label>Resumo das dúvidas</label>
+    <div class="card card--pad">{{ atendimento.resumo|linebreaksbr }}</div>
+  </div>
+  {% endif %}
+
+  {# method="post" + csrf_token: obrigatórios em formulário que grava dados #}
+  <form method="post" action="{% url 'historico_detalhe' atendimento.id %}">
+    {% csrf_token %}
+    <section class="card" style="margin-bottom:20px">
+      <ul class="queue">
+        {% for item in itens %}
+        <li style="align-items:flex-start">
+          <div class="queue__body">
+            <div class="queue__nome">{{ item.aluno.get_full_name|default:item.aluno.username }}
+              <span class="small muted">{{ item.aluno.perfil_fdca.matricula }}</span>
+              {% if item.status == "atendido" %}<span class="badge badge--presente">Presente</span>
+              {% elif item.status == "ausente" %}<span class="badge badge--ausente">Ausente</span>
+              {% elif item.status == "desistiu" %}<span class="badge badge--desistiu">Desistiu</span>
+              {% else %}<span class="badge">Não atendido</span>{% endif %}
+            </div>
+            <div class="queue__duvida">{{ item.duvida|default:"(sem dúvida escrita)"|linebreaksbr }}</div>
+            <textarea name="comentario_{{ item.id }}" style="margin-top:8px;min-height:56px"
+              placeholder="Adicionar comentário sobre este aluno...">{{ item.comentario }}</textarea>
+          </div>
+        </li>
+        {% empty %}
+        <li>
+          <div class="queue__body">
+            <div class="queue__duvida">Nenhum aluno entrou na fila deste atendimento.</div>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    <div class="field">
+      <label for="comentario_geral">Comentário geral do atendimento</label>
+      <textarea id="comentario_geral" name="comentario_geral"
+        placeholder="Observações sobre este CA">{{ atendimento.comentario }}</textarea>
+    </div>
+    <button class="btn btn--primary" type="submit">Salvar comentários</button>
+  </form>
+</main>
+{% endblock %}
