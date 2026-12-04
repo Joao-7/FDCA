@@ -66,14 +66,6 @@
       </div>
 
       <div class="field">
-        <label for="{{ form.turma.id_for_label }}">{{ form.turma.label }}</label>
-        {{ form.turma }}
-        {% for erro in form.turma.errors %}
-          <div style="color:#dc2626; font-size:12px; margin-top:4px;">{{ erro }}</div>
-        {% endfor %}
-      </div>
-
-      <div class="field">
         <label for="{{ form.senha.id_for_label }}">{{ form.senha.label }}</label>
         {{ form.senha }}
         {% for erro in form.senha.errors %}

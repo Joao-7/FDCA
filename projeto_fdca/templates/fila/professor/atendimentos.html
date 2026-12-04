@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Atendimentos · FDCA{% endblock %}
+
+{% block topbar_extra %}
+<a class="iconlink" href="{% url 'historico' %}">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+  Histórico de atendimentos
+</a>
+{% endblock %}
+
+{% block content %}
+<main class="container">
+  <div class="eyebrow">Painel do professor</div>
+  <h1>Meus atendimentos</h1>
+  <p class="muted" style="margin:0 0 16px">Acompanhe os atendimentos e abra o painel para gerenciar cada fila.</p>
+  <div class="actions" style="margin:0 0 20px"><a class="btn btn--primary" href="{% url 'atendimento_criar' %}">Novo atendimento</a><a class="btn" href="{% url 'turma_criar' %}">Cadastrar turma</a></div>
+
+  <div id="lista-atendimentos" data-atualizar="15">
+    <section class="card">
+      <ul class="queue">
+        {% for a in proximos %}
+        <li>
+          <div class="queue__body">
+            <div class="queue__nome"><a href="{% url 'painel_atendimento' a.id %}">{{ a.disciplina }} · {{ a.turma }}</a></div>
+            <div class="queue__duvida">{{ a.data|date:"d/m/Y" }} · {{ a.inicio|time:"H:i" }}–{{ a.fim|time:"H:i" }} · {{ a.n_fila }}/{{ a.vagas }} na fila</div>
+          </div>
+          <div class="queue__actions"><span class="badge badge--{{ a.status }}">{{ a.get_status_display }}</span><a class="btn" href="{% url 'painel_atendimento' a.id %}">Abrir painel</a></div>
+        </li>
+        {% empty %}
+        <li><div class="queue__body"><div class="queue__duvida">Nenhum atendimento futuro ou em andamento. Use “Novo atendimento” para cadastrar um.</div></div></li>
+        {% endfor %}
+      </ul>
+    </section>
+    <p style="margin-top:12px"><span class="live">Atualiza sozinha</span></p>
+  </div>
+</main>
+{% endblock %}

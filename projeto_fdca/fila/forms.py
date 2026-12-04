@@ -54,7 +54,7 @@ class TurmaForm(forms.ModelForm):
 
 
 class AtendimentoForm(forms.ModelForm):
-    """Criação de um atendimento (sessão de C.A.) pelo professor."""
+    """Criação e edição de um atendimento (sessão de C.A.) pelo professor."""
 
     class Meta:
         model = Atendimento
@@ -69,7 +69,7 @@ class AtendimentoForm(forms.ModelForm):
             'data': forms.DateInput(format='%Y-%m-%d', attrs={'class': 'input', 'type': 'date'}),
             'inicio': forms.TimeInput(format='%H:%M', attrs={'class': 'input', 'type': 'time'}),
             'fim': forms.TimeInput(format='%H:%M', attrs={'class': 'input', 'type': 'time'}),
-            'vagas': forms.NumberInput(attrs={'class': 'input', 'min': 1}),
+            'vagas': forms.NumberInput(attrs={'class': 'input', 'min': 1, 'max': 10}),
         }
         labels = {
             'turma': 'Turma',
@@ -94,14 +94,27 @@ class AtendimentoForm(forms.ModelForm):
         vagas = self.cleaned_data['vagas']
         if vagas < 1:
             raise forms.ValidationError("Informe pelo menos 1 vaga.")
+        if vagas > 10:
+            raise forms.ValidationError("O máximo permitido é 10 vagas por sessão.")
         return vagas
 
     def clean(self):
         dados = super().clean()
+        turma = dados.get('turma')
+        data = dados.get('data')
         inicio = dados.get('inicio')
         fim = dados.get('fim')
+
         if inicio and fim and fim <= inicio:
             self.add_error('fim', "O horário de fim deve ser depois do início.")
+
+        if turma and data and inicio:
+            conflito = Atendimento.objects.filter(turma=turma, data=data, inicio=inicio)
+            if self.instance.pk:
+                conflito = conflito.exclude(pk=self.instance.pk)
+            if conflito.exists():
+                self.add_error('inicio', "Já existe um atendimento cadastrado para esta turma neste dia e horário.")
+
         return dados
 
 

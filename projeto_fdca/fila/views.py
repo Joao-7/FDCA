@@ -1,14 +1,15 @@
-from datetime import datetime, time, timedelta
+from datetime import datetime
 
 from django.contrib import messages
 from django.db import IntegrityError, transaction
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from conta.decorators import perfil_requerido
-from conta.models import Turma
+from conta.models import Perfil, Turma
 
 from .forms import (
     AtendimentoForm,
@@ -28,17 +29,6 @@ ABERTOS = [
     Atendimento.STATUS_PAUSADO,
 ]
 
-# faixas de horário da grade semanal (início, fim).
-# O intervalo 09:15 - 09:30 fica de fora e é desenhado como uma linha própria.
-FAIXAS_GRADE = [
-    (time(7, 0), time(7, 45)),
-    (time(7, 45), time(8, 30)),
-    (time(8, 30), time(9, 15)),
-    (time(9, 30), time(10, 15)),
-    (time(10, 15), time(11, 0)),
-    (time(11, 0), time(11, 45)),
-]
-DIAS_SEMANA = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta"]
 
 
 # ----------------------------------------------------------------------
@@ -55,31 +45,33 @@ def _contagem_na_fila():
     return Count("itens", filter=Q(itens__status__in=NA_FILA))
 
 
-def _semana(hoje):
-    """Segunda-feira da semana atual e a lista de dias (nome + data) para o cabeçalho da grade."""
-    segunda = hoje - timedelta(days=hoje.weekday())
-    dias = [
-        {"nome": nome, "data": segunda + timedelta(days=i)}
-        for i, nome in enumerate(DIAS_SEMANA)
-    ]
-    return segunda, dias
+def _destino_botao_voltar(request):
+    """Manda cada perfil à sua área; visitantes sem sessão voltam ao login."""
+    if not request.user.is_authenticated:
+        return reverse("login"), "Voltar para entrar"
+
+    perfil = getattr(request.user, "perfil_fdca", None)
+    if perfil and perfil.tipo == Perfil.TIPO_ALUNO:
+        return reverse("atendimentos_aluno"), "Voltar para atendimentos"
+    if perfil and perfil.tipo == Perfil.TIPO_PROFESSOR:
+        return reverse("atendimentos_professor"), "Voltar para atendimentos"
+    return reverse("login"), "Voltar"
 
 
-def _montar_grade(atendimentos, segunda):
-    """Monta as linhas da grade semanal: cada célula é a lista de atendimentos daquele dia/faixa."""
-    linhas = []
-    for inicio_faixa, fim_faixa in FAIXAS_GRADE:
-        celulas = []
-        for dia in range(5):
-            data = segunda + timedelta(days=dia)
-            celulas.append([
-                a for a in atendimentos
-                if a.data == data and inicio_faixa <= a.inicio < fim_faixa
-            ])
-        linhas.append({"hora": inicio_faixa, "celulas": celulas})
-        if inicio_faixa == time(8, 30):
-            linhas.append({"intervalo": True})  # linha "Intervalo · 09:15 – 09:30"
-    return linhas
+def sobre(request):
+    url_voltar, texto_voltar = _destino_botao_voltar(request)
+    return render(request, "fila/institucional/sobre.html", {
+        "url_voltar": url_voltar,
+        "texto_voltar": texto_voltar,
+    })
+
+
+def ajuda(request):
+    url_voltar, texto_voltar = _destino_botao_voltar(request)
+    return render(request, "fila/institucional/ajuda.html", {
+        "url_voltar": url_voltar,
+        "texto_voltar": texto_voltar,
+    })
 
 
 # ----------------------------------------------------------------------
@@ -96,6 +88,19 @@ def _meu_item(usuario):
         )
         .select_related("atendimento__turma")
         .first()
+    )
+
+
+def _avisos_pendentes(usuario):
+    """Chamados ainda ativos que o aluno pode consultar na área de avisos."""
+    return (
+        ItemFila.objects.filter(
+            aluno=usuario,
+            status=ItemFila.STATUS_CHAMADO,
+            atendimento__status__in=[Atendimento.STATUS_ATIVO, Atendimento.STATUS_PAUSADO],
+        )
+        .select_related("atendimento__turma", "atendimento__professor")
+        .order_by("-chamado_em", "-id")
     )
 
 
@@ -135,29 +140,25 @@ def _marcar_para_aluno(atendimentos, meu_item, hoje):
     return atendimentos
 
 
-@perfil_requerido("aluno") # Se não for aluno não entra nessa view
-def grade_aluno(request):
+@perfil_requerido("aluno")
+def atendimentos_aluno(request):
     perfil = request.user.perfil_fdca
     hoje = timezone.localdate()
-    segunda, dias = _semana(hoje)
     meu_item = _meu_item(request.user)
 
-    # atendimentos da turma do aluno (aluno sem turma: a consulta volta vazia)
     da_turma = (
-        Atendimento.objects.filter(turma=perfil.turma)
+        Atendimento.objects.filter(turma=perfil.turma, status__in=ABERTOS, data__gte=hoje)
         .select_related("professor", "turma")
         .annotate(n_fila=_contagem_na_fila())
-        .exclude(status=Atendimento.STATUS_CANCELADO)
+        .order_by("data", "inicio")
     )
-    da_semana = list(da_turma.filter(data__range=(segunda, segunda + timedelta(days=4))))
-    proximos = list(da_turma.filter(status__in=ABERTOS, data__gte=hoje))
+    proximos = _marcar_para_aluno(list(da_turma), meu_item, hoje)
 
-    return render(request, "fila/grade_aluno.html", {
-        "grade": _montar_grade(_marcar_para_aluno(da_semana, meu_item, hoje), segunda),
-        "dias": dias,
-        "proximos": _marcar_para_aluno(proximos, meu_item, hoje),
+    return render(request, "fila/aluno/atendimentos.html", {
+        "proximos": proximos,
         "meu_item": meu_item,
         "sem_turma": perfil.turma is None,
+        "avisos_count": _avisos_pendentes(request.user).count(),
     })
 
 
@@ -223,13 +224,14 @@ def fila_aluno(request):
     else:
         form = EntrarFilaForm()  # primeira visita: formulário vazio
 
-    return render(request, "fila/fila_aluno.html", {
+    return render(request, "fila/aluno/fila.html", {
         "form": form,
         "atendimento": atendimento,
         "meu_item": meu_item,
         "fila": fila,
         "total": len(fila),
         "posicao": posicao,
+        "avisos_count": _avisos_pendentes(request.user).count(),
     })
 
 
@@ -247,7 +249,7 @@ def sair_fila(request):
         messages.success(request, "Você saiu da fila.")
     else:
         messages.error(request, "Não é possível sair da fila agora.")
-    return redirect("grade_aluno")  # volta para a grade de horários
+    return redirect("atendimentos_aluno")  # volta para a lista de atendimentos
 
 
 # ----------------------------------------------------------------------
@@ -255,72 +257,101 @@ def sair_fila(request):
 # ----------------------------------------------------------------------
 
 @perfil_requerido("professor")
-def grade_professor(request):
+def atendimentos_professor(request):
     hoje = timezone.localdate()
-    segunda, dias = _semana(hoje)
-
-    meus = (
+    proximos = (
         Atendimento.objects.filter(professor=request.user)
+        .filter(
+            Q(status__in=[Atendimento.STATUS_ATIVO, Atendimento.STATUS_PAUSADO])
+            | Q(status=Atendimento.STATUS_AGENDADO, data__gte=hoje)
+        )
         .select_related("turma")
         .annotate(n_fila=_contagem_na_fila())
+        .order_by("data", "inicio")
     )
-    da_semana = list(
-        meus.filter(data__range=(segunda, segunda + timedelta(days=4)), status__in=ABERTOS)
-    )
-    proximos = meus.filter(
-        Q(status__in=[Atendimento.STATUS_ATIVO, Atendimento.STATUS_PAUSADO])
-        | Q(status=Atendimento.STATUS_AGENDADO, data__gte=hoje)
-    )
-
-    return render(request, "fila/grade_professor.html", {
-        "grade": _montar_grade(da_semana, segunda),
-        "dias": dias,
-        "proximos": proximos,
-    })
-
+    return render(request, "fila/professor/atendimentos.html", {"proximos": proximos})
 
 @perfil_requerido("professor")
-def turma_nova(request):
+def turma_criar(request):
     if request.method == "POST":
         form = TurmaForm(request.POST)
         if form.is_valid():
             turma = form.save()
             messages.success(request, f"Turma {turma.nome} cadastrada.")
-            return redirect("turma_nova")  # recarrega a página já com a turma na lista
+            return redirect("turma_criar")  # recarrega a página já com a turma na lista
     else:
         form = TurmaForm()
-    return render(request, "fila/turma_nova.html", {
+    return render(request, "fila/professor/turma_form.html", {
         "form": form,
         "turmas": Turma.objects.all(),
     })
 
 
 @perfil_requerido("professor")
-def atendimento_novo(request):
+def atendimento_criar(request):
     if request.method == "POST":
         form = AtendimentoForm(request.POST)
         if form.is_valid():
-            atendimento = form.save(commit=False)  # o form não tem o campo professor
-            atendimento.professor = request.user  # o dono do atendimento é quem está logado
+            atendimento = form.save(commit=False)
+            atendimento.professor = request.user
             atendimento.save()
             messages.success(request, "Atendimento criado. Os alunos da turma já podem enviar dúvidas.")
-            return redirect("painel_professor", atendimento_id=atendimento.id)
+            return redirect("painel_atendimento", atendimento_id=atendimento.id)
     else:
         form = AtendimentoForm()
-    return render(request, "fila/atendimento_novo.html", {
+    return render(request, "fila/professor/atendimento_form.html", {
         "form": form,
         "tem_turmas": Turma.objects.exists(),
     })
 
 
 @perfil_requerido("professor")
-def painel_professor(request, atendimento_id):
+def atendimento_editar(request, atendimento_id):
+    # só dá para editar um atendimento que ainda não começou e que é do professor logado
+    atendimento = get_object_or_404(
+        Atendimento,
+        pk=atendimento_id,
+        professor=request.user,
+        status=Atendimento.STATUS_AGENDADO,
+    )
+    if request.method == "POST":
+        form = AtendimentoForm(request.POST, instance=atendimento) # instance = edita em vez de criar
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Atendimento atualizado.")
+            return redirect("painel_atendimento", atendimento_id=atendimento.id)
+    else:
+        form = AtendimentoForm(instance=atendimento)  # formulário já vem preenchido
+    return render(request, "fila/professor/atendimento_form.html", {
+        "form": form,
+        "tem_turmas": True,
+        "editando": True,
+        "atendimento": atendimento,
+    })
+
+
+@perfil_requerido("professor")
+@require_POST  # excluir altera dados: só aceita POST
+def atendimento_excluir(request, atendimento_id):
+    atendimento = get_object_or_404(
+        Atendimento,
+        pk=atendimento_id,
+        professor=request.user,
+        status=Atendimento.STATUS_AGENDADO,  # atendimento ativo/encerrado não se apaga (histórico)
+    )
+    atendimento.delete()  # as dúvidas (ItemFila) ligadas a ele são apagadas junto (CASCADE)
+    messages.success(request, "Atendimento excluído.")
+    return redirect("atendimentos_professor")
+
+
+@perfil_requerido("professor")
+def painel_atendimento(request, atendimento_id):
     # só o professor dono do atendimento consegue abrir o painel (senão, 404)
     atendimento = get_object_or_404(Atendimento, pk=atendimento_id, professor=request.user)
 
     # atendimento que já terminou não tem painel: está no histórico
     if atendimento.status in (Atendimento.STATUS_ENCERRADO, Atendimento.STATUS_CANCELADO):
-        return redirect("grade_professor")
+        return redirect("atendimentos_professor")
 
     erro = None
     if request.method == "POST":
@@ -338,7 +369,7 @@ def painel_professor(request, atendimento_id):
                 atendimento.status = Atendimento.STATUS_ATIVO
                 atendimento.save(update_fields=["status"])
                 messages.success(request, "Atendimento iniciado.")
-                return redirect("painel_professor", atendimento_id=atendimento.id)
+                return redirect("painel_atendimento", atendimento_id=atendimento.id)
 
         elif acao == "retomar":
             if atendimento.status != Atendimento.STATUS_PAUSADO:
@@ -347,7 +378,7 @@ def painel_professor(request, atendimento_id):
                 atendimento.status = Atendimento.STATUS_ATIVO
                 atendimento.save(update_fields=["status"])
                 messages.success(request, "Atendimento retomado.")
-                return redirect("painel_professor", atendimento_id=atendimento.id)
+                return redirect("painel_atendimento", atendimento_id=atendimento.id)
 
         elif acao == "pausar":
             if atendimento.status != Atendimento.STATUS_ATIVO:
@@ -356,7 +387,7 @@ def painel_professor(request, atendimento_id):
                 atendimento.status = Atendimento.STATUS_PAUSADO
                 atendimento.save(update_fields=["status"])
                 messages.success(request, "Atendimento pausado.")
-                return redirect("painel_professor", atendimento_id=atendimento.id)
+                return redirect("painel_atendimento", atendimento_id=atendimento.id)
 
         elif acao == "chamar":
             if atendimento.status != Atendimento.STATUS_ATIVO:
@@ -369,7 +400,7 @@ def painel_professor(request, atendimento_id):
                     chamado_em=timezone.now(),
                 )
                 messages.success(request, f"{_plural(n, 'aluno chamado', 'alunos chamados')}.")
-                return redirect("painel_professor", atendimento_id=atendimento.id)
+                return redirect("painel_atendimento", atendimento_id=atendimento.id)
 
         elif acao == "ausente":
             if not ids:
@@ -379,7 +410,7 @@ def painel_professor(request, atendimento_id):
                     status=ItemFila.STATUS_AUSENTE
                 )
                 messages.success(request, f"{_plural(n, 'aluno marcado', 'alunos marcados')} como ausente.")
-                return redirect("painel_professor", atendimento_id=atendimento.id)
+                return redirect("painel_atendimento", atendimento_id=atendimento.id)
 
         elif acao == "cancelar":
             if atendimento.status != Atendimento.STATUS_AGENDADO:
@@ -388,7 +419,7 @@ def painel_professor(request, atendimento_id):
                 atendimento.status = Atendimento.STATUS_CANCELADO
                 atendimento.save(update_fields=["status"])
                 messages.success(request, "Atendimento cancelado.")
-                return redirect("grade_professor")
+                return redirect("atendimentos_professor")
 
         elif acao == "encerrar":
             form_encerrar = EncerrarAtendimentoForm(request.POST)
@@ -413,7 +444,7 @@ def painel_professor(request, atendimento_id):
                     atendimento.encerrado_em = timezone.now()
                     atendimento.save()
                 messages.success(request, "Atendimento encerrado. Registro salvo no histórico.")
-                return redirect("grade_professor")
+                return redirect("atendimentos_professor")
 
         else:
             erro = "Ação inválida."
@@ -429,9 +460,9 @@ def painel_professor(request, atendimento_id):
         item.antecipada = item.criado_em < inicio_previsto
 
     if atendimento.status == Atendimento.STATUS_AGENDADO:
-        template = "fila/painel_professor_nao_iniciado.html"
+        template = "fila/professor/painel_nao_iniciado.html"
     else:
-        template = "fila/painel_professor.html"
+        template = "fila/professor/painel.html"
 
     return render(request, template, {
         "atendimento": atendimento,
@@ -465,7 +496,7 @@ def historico(request):
         )
         .order_by("-data", "-inicio")
     )
-    return render(request, "fila/historico.html", {
+    return render(request, "fila/professor/historico/lista.html", {
         "atendimentos": atendimentos,
         "total": len(atendimentos),
         "disciplinas": disciplinas,
@@ -496,7 +527,7 @@ def historico_detalhe(request, atendimento_id):
         messages.success(request, "Comentários salvos.")
         return redirect("historico_detalhe", atendimento_id=atendimento.id)
 
-    return render(request, "fila/historico_detalhe.html", {
+    return render(request, "fila/professor/historico/detalhe.html", {
         "atendimento": atendimento,
         "itens": itens,
     })

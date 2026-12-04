@@ -1,22 +1,22 @@
 {% extends "base.html" %}
-{% block title %}Novo atendimento · FDCA{% endblock %}
+{% block title %}{% if editando %}Editar{% else %}Novo{% endif %} atendimento · FDCA{% endblock %}
 
 {% block content %}
 <main class="container" style="max-width:560px">
-  <a class="back" href="{% url 'grade_professor' %}">&larr; Voltar para Minha Grade</a>
+  <a class="back" href="{% url 'atendimentos_professor' %}">&larr; Voltar para Minha Grade</a>
   <div class="eyebrow">Painel do professor</div>
-  <h1>Novo atendimento</h1>
+  <h1>{% if editando %}Editar atendimento{% else %}Novo atendimento{% endif %}</h1>
   <p class="muted" style="margin:0 0 20px">O atendimento é criado como agendado. Os alunos da turma já podem enviar dúvidas, e você inicia o CA no dia marcado.</p>
 
   {% if not tem_turmas %}
   <section class="card card--pad">
     <p style="margin:0 0 12px">Ainda não há turmas cadastradas. Cadastre uma turma antes de criar o atendimento.</p>
-    <a class="btn btn--primary" href="{% url 'turma_nova' %}">Cadastrar turma</a>
+    <a class="btn btn--primary" href="{% url 'turma_criar' %}">Cadastrar turma</a>
   </section>
   {% else %}
   <section class="card card--pad">
     {# method="post" + csrf_token: obrigatórios em formulário que grava dados #}
-    <form method="post" action="{% url 'atendimento_novo' %}">
+    <form method="post" action="{% if editando %}{% url 'atendimento_editar' atendimento.id %}{% else %}{% url 'atendimento_criar' %}{% endif %}">
       {% csrf_token %}
 
       {% for erro in form.non_field_errors %}
@@ -72,7 +72,7 @@
         {% endfor %}
       </div>
 
-      <button class="btn btn--primary btn--block" type="submit" style="margin-top:16px">Criar atendimento</button>
+      <button class="btn btn--primary btn--block" type="submit" style="margin-top:16px">{% if editando %}Salvar alterações{% else %}Criar atendimento{% endif %}</button>
     </form>
   </section>
   {% endif %}

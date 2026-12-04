@@ -8,8 +8,8 @@
   if (!texto) return;
 
   document.addEventListener('click', function (e) {
-    // só células-botão com atendimento (as que o aluno já está na fila ou encerradas são links/div)
-    var cell = e.target.closest('button.cell[data-aula]');
+    // Botões da grade e da lista de próximos atendimentos partilham o mesmo modal.
+    var cell = e.target.closest('button[data-aula]');
     if (!cell) return;
 
     var status = cell.dataset.status;

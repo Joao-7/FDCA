@@ -672,6 +672,44 @@ textarea {
   min-width: 0;
 }
 
+.queue__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+
+.queue__actions .btn {
+  white-space: nowrap;
+}
+
+.queue__actions--professor {
+  gap: 0;
+}
+
+.queue__actions--professor .badge + .btn {
+  margin-left: 16px;
+}
+
+@media (max-width: 640px) {
+  .topbar__inner {
+    flex-wrap: wrap;
+    gap: 10px 14px;
+  }
+
+  .queue li {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .queue__actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+}
+
 .queue__nome {
   font-weight: 600;
 }
@@ -843,6 +881,32 @@ textarea {
   color: var(--text);
 }
 
+.info-page {
+  max-width: 760px;
+}
+
+.info-card {
+  margin: 16px 0;
+}
+
+.info-card h2 {
+  margin-bottom: 10px;
+}
+
+.info-card p:last-child,
+.info-card ul:last-child,
+.info-card ol:last-child {
+  margin-bottom: 0;
+}
+
+.info-card li + li {
+  margin-top: 8px;
+}
+
+.team-list {
+  padding-left: 20px;
+}
+
 @media (max-width: 640px) {
   .row {
     grid-template-columns: 1fr;
@@ -933,6 +997,20 @@ textarea {
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
+}
+
+.footer__team {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: #9ca3af;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.footer__team strong {
+  color: #e5e7eb;
+  font-weight: 500;
 }
 
 .footer__sep {

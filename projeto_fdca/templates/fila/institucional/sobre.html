@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Sobre o FDCA{% endblock %}
+{% block content %}
+<main class="container info-page">
+  <a class="btn" style="margin-bottom:16px" href="{{ url_voltar }}">← {{ texto_voltar }}</a>
+  <div class="eyebrow">Sobre o projeto</div>
+  <h1>Fila Digital do Centro de Aprendizagem</h1>
+  <p class="muted" style="margin:0 0 20px">Uma aplicação acadêmica para organizar os atendimentos e aproximar alunos e professores.</p>
+
+  <section class="card card--pad info-card">
+    <h2>O que é o FDCA?</h2>
+    <p>O FDCA organiza a divulgação dos atendimentos do Centro de Aprendizagem e a entrada dos alunos na fila. O aluno consulta os atendimentos da sua turma, descreve sua dúvida e acompanha a posição na fila. O professor cria atendimentos, acompanha os alunos e registra o resultado.</p>
+  </section>
+  <section class="card card--pad info-card">
+    <h2>Objetivo</h2>
+    <p>Facilitar a organização dos atendimentos, dar visibilidade à fila e apoiar o acompanhamento das dúvidas e dos atendimentos realizados.</p>
+  </section>
+  <section class="card card--pad info-card">
+    <h2>Equipe desenvolvedora</h2>
+    <ul class="team-list">
+      <li>João Lucas Alves Dantas</li>
+      <li>Lucas Gomes da Silva</li>
+      <li>Viniciws Palhano Dantas</li>
+    </ul>
+    <p class="muted small">Projeto acadêmico de Programação para Internet · IFRN, Campus São Gonçalo do Amarante.</p>
+  </section>
+  <a class="back" href="{% url 'ajuda' %}">Precisa de ajuda? Consulte o guia de uso.</a>
+</main>
+{% endblock %}

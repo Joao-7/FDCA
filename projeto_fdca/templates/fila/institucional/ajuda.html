@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Ajuda · FDCA{% endblock %}
+{% block content %}
+<main class="container info-page">
+  <a class="btn" style="margin-bottom:16px" href="{{ url_voltar }}">← {{ texto_voltar }}</a>
+  <div class="eyebrow">Central de ajuda</div>
+  <h1>Como usar o FDCA</h1>
+  <p class="muted" style="margin:0 0 20px">Orientações rápidas para alunos e professores.</p>
+
+  <section class="card card--pad info-card">
+    <h2>Para alunos</h2>
+    <ol>
+      <li>Entre com sua matrícula e senha. A conta precisa estar associada à turma correta.</li>
+      <li>Na lista de atendimentos, escolha um atendimento disponível da sua turma.</li>
+      <li>Selecione <strong>Enviar dúvida</strong>, descreva sua dúvida e confirme. Se o atendimento já estiver ativo, você entra na fila; se estiver agendado, a dúvida fica registrada para quando o professor iniciar.</li>
+      <li>Use <strong>Ver minha posição</strong> para acompanhar a fila. A lista é atualizada automaticamente.</li>
+    </ol>
+    <p><strong>Não aparece nenhum atendimento?</strong> Confira com o professor se sua conta está na turma correta e se há atendimento futuro ou em andamento para essa turma.</p>
+  </section>
+
+  <section class="card card--pad info-card">
+    <h2>Para professores</h2>
+    <ol>
+      <li>Cadastre uma turma, se ainda não houver uma disponível.</li>
+      <li>Selecione <strong>Novo atendimento</strong>, preencha turma, disciplina, data, horário e número de vagas.</li>
+      <li>Na lista de atendimentos, abra o painel para iniciar, pausar, retomar ou encerrar o atendimento e chamar os alunos pela ordem de chegada.</li>
+      <li>Consulte o histórico para rever atendimentos encerrados e registrar comentários.</li>
+    </ol>
+  </section>
+
+  <section class="card card--pad info-card">
+    <h2>Problemas comuns</h2>
+    <ul>
+      <li><strong>Não consigo entrar:</strong> confirme matrícula e senha. Se continuar, peça ao responsável pelo sistema para verificar sua conta.</li>
+      <li><strong>Minha turma está errada ou vazia:</strong> solicite ao professor a correção da associação da turma.</li>
+      <li><strong>A fila está cheia:</strong> aguarde uma vaga ou fale com o professor.</li>
+      <li><strong>Uma página não atualizou:</strong> recarregue a página. Se uma mudança recente de estilo não aparecer, faça uma atualização forçada do navegador.</li>
+    </ul>
+  </section>
+  <a class="back" href="{% url 'sobre' %}">Conheça o projeto e a equipe desenvolvedora.</a>
+</main>
+{% endblock %}

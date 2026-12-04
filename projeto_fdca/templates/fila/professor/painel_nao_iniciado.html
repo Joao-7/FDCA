@@ -3,7 +3,7 @@
 
 {% block content %}
 <main class="container" style="max-width:760px">
-  <a class="back" href="{% url 'grade_professor' %}">&larr; Voltar para Minha Grade</a>
+  <a class="back" href="{% url 'atendimentos_professor' %}">&larr; Voltar para Minha Grade</a>
 
   {# esta área se atualiza sozinha a cada 10 segundos (veja fdca.js): dúvidas que chegam antes do CA #}
   <div id="painel-regiao" data-atualizar="10">
@@ -51,6 +51,9 @@
   <form method="post" class="actions">
     {% csrf_token %}
     <button class="btn btn--primary" type="submit" name="acao" value="iniciar">Iniciar atendimento</button>
+    <a class="btn" href="{% url 'atendimento_editar' atendimento.id %}">Editar</a>
+    <button class="btn btn--danger" type="submit" formaction="{% url 'atendimento_excluir' atendimento.id %}"
+      onclick="return confirm('Excluir este atendimento? As dúvidas já enviadas serão apagadas.')">Excluir</button>
     <button class="btn btn--danger" type="submit" name="acao" value="cancelar"
       onclick="return confirm('Cancelar este atendimento? As dúvidas já enviadas não serão atendidas.')">Cancelar atendimento</button>
   </form>

@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Atendimentos da turma · FDCA{% endblock %}
+
+
+
+{% block content %}
+<main class="container">
+  <div class="eyebrow">{% if meu_item %}{{ meu_item.atendimento.turma }}{% else %}Aluno{% endif %}</div>
+  <h1>Atendimentos da turma</h1>
+  <p class="muted" style="margin:0 0 20px">Veja os atendimentos disponíveis e envie sua dúvida para entrar na fila.</p>
+  {% if sem_turma %}<div class="alert">Sua conta ainda não tem uma turma. Peça ao professor para associar você a uma turma.</div>{% endif %}
+  {% if meu_item %}
+  <div class="notice" style="margin-bottom:16px">Você está na fila de <strong>{{ meu_item.atendimento.disciplina }}</strong>. <a href="{% url 'fila_aluno' %}">Ver minha posição</a></div>
+  {% endif %}
+
+  <div id="lista-atendimentos" data-atualizar="15">
+    <section class="card">
+      <ul class="queue">
+        {% for a in proximos %}
+        <li>
+          <div class="queue__body">
+            <div class="queue__nome">{{ a.disciplina }} <span class="badge badge--turma">{{ a.turma }}</span></div>
+            <div class="queue__duvida">{{ a.data|date:"d/m/Y" }} · {{ a.inicio|time:"H:i" }}–{{ a.fim|time:"H:i" }} · Prof. {{ a.professor.get_full_name|default:a.professor.username }} · {{ a.n_fila }}/{{ a.vagas }} na fila</div>
+          </div>
+          <div class="queue__actions">
+            {% if a.eh_meu %}
+            <a class="btn btn--primary" href="{% url 'fila_aluno' %}">Ver minha posição</a>
+            {% elif a.pode_entrar %}
+            <button type="button" class="btn btn--primary" data-aula="{{ a.id }}" data-disc="{{ a.disciplina }}" data-status="{{ a.status }}">{% if a.status == "ativo" %}Acessar fila{% else %}Enviar dúvida{% endif %}</button>
+            {% elif a.em_outra_fila %}
+            <span class="badge badge--duvida">Você já está em outra fila</span>
+            {% else %}
+            <span class="badge badge--{{ a.status }}">{{ a.get_status_display }}</span>
+            {% endif %}
+          </div>
+        </li>
+        {% empty %}
+        <li><div class="queue__body"><div class="queue__duvida">Nenhum atendimento disponível para sua turma no momento.</div></div></li>
+        {% endfor %}
+      </ul>
+    </section>
+    <p style="margin-top:12px"><span class="live">Atualiza sozinha</span></p>
+  </div>
+</main>
+
+<div class="modal" id="modal-duvida" role="dialog" aria-modal="true" aria-labelledby="duvida-titulo">
+  <form class="modal__box" method="post" action="{% url 'fila_aluno' %}">
+    {% csrf_token %}<input type="hidden" name="aula_id" id="duvida-aula">
+    <div class="modal__head"><div><div class="small muted" id="duvida-disciplina"></div><h2 id="duvida-titulo">Qual é a sua dúvida?</h2></div><button type="button" class="modal__close" data-close-modal aria-label="Fechar">&times;</button></div>
+    <div class="notice is-hidden" id="duvida-aviso">O atendimento ainda não começou. Sua dúvida ficará registrada e você será chamado quando o professor abrir o CA.</div>
+    <p class="muted" style="margin:0 0 10px">Descreva brevemente para que o professor possa se preparar.</p>
+    <textarea name="duvida" id="duvida-texto" maxlength="500" placeholder="Descreva sua dúvida..."></textarea>
+    <div class="modal__actions"><button type="button" class="btn" data-close-modal>Cancelar</button><button type="submit" class="btn btn--primary" id="duvida-enviar" disabled>Entrar na fila</button></div>
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}<script src="{% static 'js/fila/grade_aluno.js' %}"></script>{% endblock %}

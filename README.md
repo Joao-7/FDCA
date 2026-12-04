@@ -35,8 +35,12 @@ Com a `(.venv)` ativa no terminal, instale todos os pacotes necessários de uma 
 python -m pip install -r requirements.txt
 ```
 
-### 4. Configurar as Variáveis de Ambiente (.env)
-1. Na raiz do projeto, você encontrará o arquivo `.env.example`.
+### 4. Entrar na pasta do projeto Django e configurar o `.env`
+O arquivo `manage.py` fica dentro da pasta `projeto_fdca`. Entre nela: **todos os comandos dos próximos passos devem ser rodados de dentro dessa pasta.**
+```bash
+cd projeto_fdca
+```
+1. Nessa pasta você encontrará o arquivo `.env.example`.
 2. Faça uma cópia dele e renomeie o novo arquivo para **`.env`**.
 3. Abra o arquivo `.env` e preencha com as suas chaves locais:
    ```text
@@ -50,11 +54,21 @@ Execute as migrações para o Django criar o arquivo `db.sqlite3` e estruturar o
 python manage.py migrate
 ```
 
-### 6. Criar um Usuário Administrador (Opcional)
-Para acessar o painel de controle do Django e testar o login, crie um superusuário:
+### 6. Criar os dados de teste (turma, contas e atendimentos de exemplo)
+O login do sistema usa **matrícula e senha**. Como o banco de dados não vai para o repositório, ele começa vazio. Rode o comando abaixo para criar contas de teste:
 ```bash
-python manage.py createsuperuser
+python manage.py criar_dados_teste
 ```
+Contas criadas (senha de todas: `fdca@2026`):
+
+| Perfil | Matrícula |
+|---|---|
+| Professor | `1001` |
+| Aluno | `2001` |
+| Aluno2 | `2002` |
+| Aluno3 | `2003` |
+
+> Um superusuário do Django (`createsuperuser`) acessa apenas o `/admin`, não o site. O comando é opcional.
 
 ### 7. Iniciar o Servidor
 Agora é só dar o play no sistema:
@@ -70,4 +84,3 @@ Abra o seu navegador e acesse: `http://127.0.0.1:8000`
 Este repositório está configurado seguindo as boas práticas de segurança:
 *   A **`SECRET_KEY`** e as configurações de **`DEBUG`** são carregadas dinamicamente via arquivo `.env`.
 *   Arquivos sensíveis e pesados como `.env`, `.venv/` e `db.sqlite3` são ignorados automaticamente pelo Git e **nunca** serão expostos publicamente.
-

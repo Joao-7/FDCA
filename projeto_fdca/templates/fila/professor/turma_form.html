@@ -3,14 +3,14 @@
 
 {% block content %}
 <main class="container" style="max-width:560px">
-  <a class="back" href="{% url 'grade_professor' %}">&larr; Voltar para Minha Grade</a>
+  <a class="back" href="{% url 'atendimentos_professor' %}">&larr; Voltar para Minha Grade</a>
   <div class="eyebrow">Painel do professor</div>
   <h1>Cadastrar turma</h1>
   <p class="muted" style="margin:0 0 20px">Os alunos escolhem a turma ao criar a conta e só enxergam os atendimentos dela.</p>
 
   <section class="card card--pad">
     {# method="post" + csrf_token: obrigatórios em formulário que grava dados #}
-    <form method="post" action="{% url 'turma_nova' %}">
+    <form method="post" action="{% url 'turma_criar' %}">
       {% csrf_token %}
 
       {% for erro in form.non_field_errors %}
@@ -50,7 +50,7 @@
 
   {% if turmas %}
   <div class="actions" style="margin-top:20px">
-    <a class="btn btn--primary" href="{% url 'atendimento_novo' %}">Criar atendimento</a>
+    <a class="btn btn--primary" href="{% url 'atendimento_criar' %}">Criar atendimento</a>
   </div>
   {% endif %}
 </main>

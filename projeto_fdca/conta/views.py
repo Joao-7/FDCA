@@ -11,8 +11,8 @@ def login_view(request):
     if request.method == "POST" and form.is_valid():
         login(request, form.usuario)
         if form.perfil.tipo == Perfil.TIPO_PROFESSOR:
-            return redirect("grade_professor")
-        return redirect("grade_aluno")
+            return redirect("atendimentos_professor")
+        return redirect("atendimentos_aluno")
 
     # o template mostra a variável "erro" na caixa vermelha
     erro = next(iter(form.non_field_errors()), None) if request.method == "POST" else None
