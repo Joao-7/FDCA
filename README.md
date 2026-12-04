@@ -12,7 +12,6 @@ Como as dependências do ambiente virtual (`.venv`), as senhas (`.env`) e o banc
 Abra o seu terminal e clone o projeto:
 ```bash
 git clone https://github.com/Joao-7/FDCA.git
-cd FDCA
 ```
 
 ### 2. Criar e Ativar o Ambiente Virtual (.venv)
