@@ -23,7 +23,7 @@ class Perfil(models.Model):
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
         related_name='perfil_fdca',
-    )
+    )  
     
     matricula = models.CharField(max_length=30, unique=True)
     tipo = models.CharField(max_length=12, choices=TIPO_CHOICES)
